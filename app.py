@@ -405,7 +405,7 @@ with audit_col:
     border-radius:12px;
 ">
 
-<b>LAST AUDITED PREDICTION</b><br><br>
+<b>LAST DIRECTIONAL AUDIT</b><br><br>
 
 <div style="
     font-size:20px;
@@ -450,7 +450,7 @@ with s5:
         )
 
     st.metric(
-        label="Prediction Accuracy",
+        label="Directional Accuracy",
         value=f"{pred_accuracy:.1f}%"
     )
 
