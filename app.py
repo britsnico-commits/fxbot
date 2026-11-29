@@ -421,8 +421,8 @@ with audit_col:
 <b>Actual:</b> {latest_audit['actual']}<br>
 <b>Confidence:</b> {pred_conf:.1f}%<br>
 <b>Move:</b> {float(latest_audit.get('move_pct', 0)):+.3f}%<br>
-<b>Prediction:</b> {prediction_date}<br>
-<b>Outcome:</b> {outcome_date}
+<b>Predicted On:</b> {prediction_date}<br>
+<b>Evaluated On:</b> {outcome_date}
 
 </div>
 """,
