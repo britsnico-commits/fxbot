@@ -398,6 +398,7 @@ with audit_col:
 
         st.markdown(
             f"""
+
 <div style="
     background:{audit_bg};
     border-left:6px solid {audit_color};
@@ -428,8 +429,12 @@ with audit_col:
 """,
             unsafe_allow_html=True
         )
-    
-s1, s2, s3, s4, s5, s6 = st.columns(6)
+
+st.caption(
+    "Directional Accuracy uses next completed trading day. Trade results use 20-hour settlement after spread."
+        )
+
+s1, s2, s3, s4, s5, s6, s7 = st.columns(7)
 with s1:
     st.markdown(f"""<div class="card stat-green"><div class="small-label">Win Rate</div><div style="font-size:32px; font-weight:900;">{win_rate:.1f}%</div><div style="font-size:12px; margin-top:4px;">{wins}W / {losses}L • {closed} closed</div></div>""", unsafe_allow_html=True)
 with s2:
@@ -466,7 +471,17 @@ with s6:
 
     st.caption(f"{conf_correct}/{conf_total} confident calls"
     )
+with s7:
 
+    st.metric(
+        label="Trade Win Rate",
+        value=f"{win_rate:.1f}%"
+    )
+
+    st.caption(
+        f"{wins}/{closed} Winning Trades"
+    )
+    
 e1, e2 = st.columns([1.3, 1])
 
 with e1:
