@@ -37,9 +37,16 @@ def check_previous_prediction(df):
 
         if len(hist) == 0:
             return
-
+        print("\n=== PREDICTION HISTORY ===")
+        print(hist.tail(10))
+        print("==========================\n")
+        
         prev = hist.iloc[-1]
 
+        print("AUDITING THIS ROW:")
+        print(prev)
+        print()
+        
         prediction_bar_date = pd.to_datetime(
             prev["date"]
         ).date()
