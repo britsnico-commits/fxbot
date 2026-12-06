@@ -1,2 +1,2 @@
-date,price,prob_up,prob_logistic,prob_rf,prob_gb,signal,model
-2026-12-03,1.0844104290008545,0.40617195367625575,0.4802095516321046,0.42475192232290354,0.31355438707375904,SELL,FOREX_ONLY_ENSEMBLE_COMPLETED_BARS
+date,pred_date,prob_up,prob,signal,raw_signal,rule,adx,adx_note,price,source
+2026-12-06 22:51,2026-12-03,40.6,40.6,SELL,SELL,45/55 Threshold,63.9,"TRENDING, trade allowed (was SELL)",1.0844,PREDICTOR_FRESH
