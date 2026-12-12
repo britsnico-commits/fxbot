@@ -1,236 +1,940 @@
-# live_accuracy.py - Settles OPEN trades after 20h with REAL spread costs
-# Fixes:
-# - Entry price already includes 2 pip spread from paper_trade_v2.py
-# - Win needs price > entry (which includes spread) - honest
-# - Win +85% stake, Loss -stake (Deriv 1d payout)
-# - Auto-settles after 20h, fetches live price at settlement time
-# - Never resets live_points count
+# ============================================================
+# CANIC FXBOT - LIVE ACCURACY AND TRADE SETTLEMENT
+# ============================================================
+#
+# Strategy:
+# - Monday to Thursday trade entries (controlled elsewhere)
+# - 20-hour settlement
+# - 2-pip spread included in trade entry price
+# - Winning trade: +85% of stake
+# - Losing trade: -100% of stake
+#
+# Improvements:
+# - Uses timestamped historical settlement prices
+# - Does not use arbitrary current prices
+# - Records intended and actual settlement timestamps
+# - Protects trades whose deadlines fall outside market hours
+# - Preserves existing trade history
+# - Prevents duplicate settlement
+# - Preserves live accuracy history
+# - Excludes RESET entries from trading performance
+# ============================================================
+
 import os
 import pandas as pd
 import yfinance as yf
+
 from datetime import datetime, timezone, timedelta
+
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
 os.makedirs("results", exist_ok=True)
 
-SPREAD_PIPS = 0.0002  # Same as paper_trade_v2.py
+TRADES_PATH = "results/paper_trades.csv"
+ACCURACY_PATH = "results/live_accuracy.csv"
+LIVE_PATH = "results/live_prices.csv"
+
+SPREAD_PIPS = 0.0002
+
 SETTLE_HOURS = 20
-PAYOUT_PCT = 0.85  # Win = +85% of stake
 
-def forex_market_open():
+PAYOUT_PCT = 0.85
 
-    now = datetime.now(timezone.utc)
+START_BALANCE = 100.0
+
+# Maximum permitted delay between intended settlement
+# and the market observation used to settle the trade.
+#
+# With 15-minute market bars, allow up to 30 minutes.
+MAX_SETTLEMENT_DELAY_MINUTES = 30
+
+# Yahoo intraday data has limited historical availability.
+# Missing historical data must never trigger a live-price
+# fallback.
+
+PRICE_INTERVAL = "15m"
+
+now = datetime.now(timezone.utc)
+
+
+print("=" * 60)
+print("CANIC FXBOT - LIVE ACCURACY")
+print("=" * 60)
+
+print(f"Current UTC: {now.isoformat()}")
+print(f"Settlement: {SETTLE_HOURS} hours")
+print(f"Spread: {SPREAD_PIPS * 10000:.1f} pips")
+print(f"Winning payout: {PAYOUT_PCT * 100:.0f}%")
+print(
+    "Maximum settlement observation delay: "
+    f"{MAX_SETTLEMENT_DELAY_MINUTES} minutes"
+)
+
+
+# ============================================================
+# MARKET HOURS
+# ============================================================
+
+def forex_market_open_at(timestamp):
+
+    timestamp = pd.Timestamp(timestamp)
+
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.tz_localize("UTC")
+    else:
+        timestamp = timestamp.tz_convert("UTC")
+
+    weekday = timestamp.weekday()
+    hour = timestamp.hour
 
     # Saturday
-    if now.weekday() == 5:
+    if weekday == 5:
         return False
 
-    # Sunday before forex reopen
-    if now.weekday() == 6 and now.hour < 22:
+    # Sunday before market reopening
+    if weekday == 6 and hour < 22:
         return False
 
-    # Friday after forex close
-    if now.weekday() == 4 and now.hour >= 21:
+    # Friday after market close
+    if weekday == 4 and hour >= 21:
         return False
 
     return True
 
 
-def get_live_price():
-    for _ in range(3):
-        try:
-            df = yf.download("EURUSD=X", period="1d", interval="15m", auto_adjust=True, progress=False)
-            if df is None or len(df) == 0:
-                continue
-            if isinstance(df.columns, pd.MultiIndex):
-                df.columns = df.columns.get_level_values(0)
-            close = df["Close"]
-            if isinstance(close, pd.DataFrame):
-                close = close.iloc[:, 0]
-            return float(close.iloc[-1])
-        except Exception:
-            pass
-    # Fallback to 1h
-    try:
-        df = yf.download("EURUSD=X", period="2d", interval="1h", auto_adjust=True, progress=False)
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        close = df["Close"]
-        if isinstance(close, pd.DataFrame):
-            close = close.iloc[:, 0]
-        return float(close.iloc[-1])
-    except Exception:
-        return None
+# ============================================================
+# LOAD TRADES
+# ============================================================
 
-print("=== Live Accuracy - Settlement with Spread ===")
-print(f"Spread: {SPREAD_PIPS*10000:.0f} pips | Settle after: {SETTLE_HOURS}h | Payout: +{PAYOUT_PCT*100:.0f}%")
+if not os.path.exists(TRADES_PATH):
 
-trades_path = "results/paper_trades.csv"
-if not os.path.exists(trades_path):
-    print("No paper_trades.csv - nothing to settle")
+    print("No paper_trades.csv found.")
+    print("Nothing to settle.")
+
     raise SystemExit(0)
 
-trades = pd.read_csv(trades_path)
-if len(trades) == 0:
-    print("No trades yet")
+
+try:
+
+    trades = pd.read_csv(TRADES_PATH)
+
+except Exception as e:
+
+    print(f"Unable to load trade history: {e}")
+
+    raise SystemExit(1)
+
+
+if trades.empty:
+
+    print("Trade history is empty.")
+
     raise SystemExit(0)
 
-# Ensure needed columns exist (for old trades without spread_cost)
-if "spread_cost" not in trades.columns:
-    trades["spread_cost"] = SPREAD_PIPS
-if "entry_price_real" not in trades.columns:
-    trades["entry_price_real"] = trades.get("price", 0)
-if "pnl" not in trades.columns:
-    trades["pnl"] = 0
-if "status" not in trades.columns:
-    trades["status"] = "OPEN"
 
-now = datetime.now(timezone.utc)
-settled_count = 0
+# ============================================================
+# ENSURE REQUIRED COLUMNS
+# ============================================================
 
-for idx, row in trades.iterrows():
+required_defaults = {
+
+    "status": "OPEN",
+    "pnl": 0.0,
+    "spread_cost": SPREAD_PIPS,
+    "entry_price_real": 0.0,
+    "settle_price": float("nan"),
+    "settle_timestamp": "",
+    "settlement_due": "",
+    "settlement_price_timestamp": "",
+    "settlement_delay_minutes": float("nan"),
+    "settlement_note": ""
+
+}
+
+for column, default in required_defaults.items():
+
+    if column not in trades.columns:
+
+        trades[column] = default
+
+
+# ============================================================
+# DOWNLOAD HISTORICAL MARKET PRICES
+# ============================================================
+
+def download_settlement_prices():
+
     try:
-        status = str(row.get("status", "")).upper()
-        if status != "OPEN":
-            continue
 
-        ts_str = str(row.get("timestamp", ""))
-        try:
-            ts = pd.to_datetime(ts_str, utc=True)
-        except Exception:
-            print(f"Skipping trade {idx} - bad timestamp {ts_str}")
-            continue
+        # Fetch a recent window of historical intraday data.
+        # Yahoo may not retain older 15-minute observations.
 
-        age_hours = (now - ts).total_seconds() / 3600
-        if age_hours < SETTLE_HOURS:
-            print(f"Trade {idx} age {age_hours:.1f}h < {SETTLE_HOURS}h - not yet settling")
-            continue
+        data = yf.download(
+            "EURUSD=X",
+            period="60d",
+            interval=PRICE_INTERVAL,
+            auto_adjust=True,
+            progress=False,
+            threads=False
+        )
 
-        if not forex_market_open():
-            print(f"Trade {idx} age {age_hours:.1f}h "f"but forex market is closed - delaying settlement")
-            continue
+        if data is None or data.empty:
 
-        # --- Settle this trade ---
-        live_price = get_live_price()
-        if live_price is None:
-            print(f"Could not fetch live price to settle trade {idx} - skipping")
-            continue
+            print("Historical price download returned no data.")
 
-        entry_price = float(row.get("price", 0) or 0)  # This already includes spread
-        signal = str(row.get("signal", "BUY")).upper()
-        stake = float(row.get("stake", 10) or 10)
+            return pd.DataFrame()
 
-        # Win logic: must beat entry price which already includes spread
-        # For BUY: live_price > entry_price (entry = live_at_entry + spread)
-        # For SELL: live_price < entry_price (entry = live_at_entry - spread)
-        if signal == "BUY":
-            is_win = live_price > entry_price
-        else:  # SELL
-            is_win = live_price < entry_price
+        if isinstance(data.columns, pd.MultiIndex):
 
-        if is_win:
-            pnl = stake * PAYOUT_PCT
-            new_status = "WIN"
-        else:
-            pnl = -stake
-            new_status = "LOSS"
+            data.columns = data.columns.get_level_values(0)
 
-        trades.at[idx, "pnl"] = round(pnl, 2)
-        trades.at[idx, "status"] = new_status
-        # Log settlement price
-        trades.at[idx, "settle_price"] = round(live_price, 5)
-        trades.at[idx, "settle_timestamp"] = now.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        if "Close" not in data.columns:
 
-        print(f"✅ Settled trade {idx}: {signal} @ {entry_price:.5f} (real {row.get('entry_price_real',0)} + spread) -> Now {live_price:.5f} = {new_status} PnL {pnl:+.2f} (age {age_hours:.1f}h)")
-        settled_count += 1
+            print("Historical data has no Close column.")
+
+            return pd.DataFrame()
+
+        data = data[["Close"]].copy()
+
+        data.index = pd.to_datetime(
+            data.index,
+            utc=True
+        )
+
+        data = data.dropna()
+
+        data = data.sort_index()
+
+        data = data[
+            ~data.index.duplicated(keep="last")
+        ]
+
+        print(
+            f"Downloaded {len(data)} historical price bars."
+        )
+
+        return data
 
     except Exception as e:
-        print(f"Error settling trade {idx}: {e}")
 
-if settled_count > 0:
-    trades.to_csv(trades_path, index=False)
-    print(f"Saved {settled_count} settled trades to {trades_path}")
-else:
-    print("No trades settled this run")
+        print(f"Historical price download failed: {e}")
 
-# --- Update live_accuracy.csv ---
-try:
-    acc_path = "results/live_accuracy.csv"
-    live_path = "results/live_prices.csv"
-    
-    # Get live_points count - recover if reset
-    live_points = 0
-    if os.path.exists(live_path):
-        try:
-            live_df = pd.read_csv(live_path)
-            live_points = len(live_df)
-        except Exception:
-            pass
-    
-    # Recover from previous accuracy log max
-    if os.path.exists(acc_path):
-        try:
-            acc_old = pd.read_csv(acc_path)
-            if len(acc_old) > 0 and "live_points" in acc_old.columns:
-                prev_max = int(acc_old["live_points"].max())
-                if prev_max > live_points:
-                    live_points = prev_max
-        except Exception:
-            pass
+        return pd.DataFrame()
 
-    # Calc totals
-    total_trades = len(trades)
-    closed = 0
-    wins = 0
-    total_pnl = 0.0
-    for _, r in trades.iterrows():
-        try:
-            if str(r.get("status","")).upper() in ["WIN","LOSS","CLOSED","SETTLED"]:
-                closed += 1
-                pnl = float(r.get("pnl",0) or 0)
-                total_pnl += pnl
-                if pnl > 0:
-                    wins += 1
-        except Exception:
-            pass
-    win_rate = (wins/closed*100) if closed>0 else 0.0
-    balance = 100.0 + total_pnl
 
-    # Append or update accuracy log
-    if os.path.exists(acc_path):
-        acc = pd.read_csv(acc_path)
+historical_prices = download_settlement_prices()
+
+
+# ============================================================
+# FIND SETTLEMENT PRICE
+# ============================================================
+
+def get_settlement_price(due_timestamp):
+
+    if historical_prices.empty:
+
+        return None
+
+    due_timestamp = pd.Timestamp(due_timestamp)
+
+    if due_timestamp.tzinfo is None:
+
+        due_timestamp = due_timestamp.tz_localize("UTC")
+
     else:
-        acc = pd.DataFrame(columns=["timestamp","live_points","total_trades","win_rate_pct","total_pnl","balance"])
 
-    # Don't duplicate same minute - but always log after settlement
-    now_str = now.strftime("%Y-%m-%dT%H:%M:%S+00:00")
-    new_row = pd.DataFrame([{
-        "timestamp": now_str,
+        due_timestamp = due_timestamp.tz_convert("UTC")
+
+    # Yahoo timestamps intraday bars at their start.
+    # A 15-minute Close becomes observable at bar end.
+
+    bar_duration = pd.Timedelta(minutes=15)
+
+    candidate_bars = historical_prices.copy()
+
+    candidate_bars["available_at"] = (
+        candidate_bars.index + bar_duration
+    )
+
+    # Use only observations available at or after
+    # the intended settlement deadline.
+
+    candidates = candidate_bars[
+        candidate_bars["available_at"] >= due_timestamp
+    ]
+
+    if candidates.empty:
+
+        return None
+
+    candidate = candidates.iloc[0]
+
+    observation_time = candidate["available_at"]
+
+    delay_minutes = (
+        observation_time - due_timestamp
+    ).total_seconds() / 60
+
+    if delay_minutes < 0:
+
+        return None
+
+    if delay_minutes > MAX_SETTLEMENT_DELAY_MINUTES:
+
+        return None
+
+    # Do not use a price from a closed market period.
+
+    if not forex_market_open_at(observation_time):
+
+        return None
+
+    price = float(candidate["Close"])
+
+    if price <= 0:
+
+        return None
+
+    return {
+
+        "price": price,
+
+        "timestamp": observation_time,
+
+        "delay_minutes": delay_minutes
+
+    }
+
+
+# ============================================================
+# SETTLE OPEN TRADES
+# ============================================================
+
+settled_count = 0
+review_count = 0
+
+for idx, row in trades.iterrows():
+
+    try:
+
+        status = str(
+            row.get("status", "")
+        ).upper()
+
+        if status != "OPEN":
+
+            continue
+
+        timestamp_value = row.get("timestamp", "")
+
+        trade_timestamp = pd.to_datetime(
+            timestamp_value,
+            utc=True,
+            errors="coerce"
+        )
+
+        if pd.isna(trade_timestamp):
+
+            print(
+                f"Trade {idx}: invalid opening timestamp."
+            )
+
+            trades.at[
+                idx,
+                "settlement_note"
+            ] = "Invalid opening timestamp"
+
+            review_count += 1
+
+            continue
+
+        # Calculate exact intended settlement time.
+
+        settlement_due = (
+            trade_timestamp
+            + timedelta(hours=SETTLE_HOURS)
+        )
+
+        trades.at[
+            idx,
+            "settlement_due"
+        ] = settlement_due.isoformat()
+
+        age_hours = (
+            now - trade_timestamp
+        ).total_seconds() / 3600
+
+        # ----------------------------------------------------
+        # NOT YET DUE
+        # ----------------------------------------------------
+
+        if now < settlement_due:
+
+            print(
+                f"Trade {idx}: "
+                f"{age_hours:.1f}h old. "
+                "Not ready for settlement."
+            )
+
+            continue
+
+        # ----------------------------------------------------
+        # DEADLINE DURING MARKET CLOSURE
+        # ----------------------------------------------------
+
+        if not forex_market_open_at(settlement_due):
+
+            print(
+                f"Trade {idx}: settlement deadline "
+                "falls outside market hours."
+            )
+
+            trades.at[
+                idx,
+                "settlement_note"
+            ] = (
+                "REVIEW_REQUIRED: "
+                "20-hour deadline outside market hours"
+            )
+
+            review_count += 1
+
+            # Keep original trade status OPEN.
+            # Do not fabricate a settlement result.
+
+            continue
+
+        # ----------------------------------------------------
+        # GET TIMESTAMPED SETTLEMENT PRICE
+        # ----------------------------------------------------
+
+        settlement_data = get_settlement_price(
+            settlement_due
+        )
+
+        if settlement_data is None:
+
+            print(
+                f"Trade {idx}: no valid historical "
+                "settlement price available."
+            )
+
+            trades.at[
+                idx,
+                "settlement_note"
+            ] = (
+                "REVIEW_REQUIRED: "
+                "Historical settlement price unavailable"
+            )
+
+            review_count += 1
+
+            continue
+
+        settlement_price = settlement_data["price"]
+
+        price_timestamp = settlement_data["timestamp"]
+
+        delay_minutes = settlement_data["delay_minutes"]
+
+        # ----------------------------------------------------
+        # READ ORIGINAL TRADE
+        # ----------------------------------------------------
+
+        entry_price = float(
+            row.get("price", 0)
+        )
+
+        signal = str(
+            row.get("signal", "")
+        ).upper()
+
+        stake = float(
+            row.get("stake", 0)
+        )
+
+        if (
+            entry_price <= 0
+            or stake <= 0
+            or signal not in ["BUY", "SELL"]
+        ):
+
+            print(
+                f"Trade {idx}: invalid trade details."
+            )
+
+            trades.at[
+                idx,
+                "settlement_note"
+            ] = (
+                "REVIEW_REQUIRED: "
+                "Invalid trade details"
+            )
+
+            review_count += 1
+
+            continue
+
+        # ----------------------------------------------------
+        # WIN / LOSS CALCULATION
+        # ----------------------------------------------------
+
+        # Entry price already includes the 2-pip spread.
+        #
+        # BUY:
+        # Settlement price must exceed adjusted entry.
+        #
+        # SELL:
+        # Settlement price must fall below adjusted entry.
+
+        if signal == "BUY":
+
+            is_win = (
+                settlement_price > entry_price
+            )
+
+        else:
+
+            is_win = (
+                settlement_price < entry_price
+            )
+
+        if is_win:
+
+            pnl = round(
+                stake * PAYOUT_PCT,
+                2
+            )
+
+            new_status = "WIN"
+
+        else:
+
+            pnl = round(
+                -stake,
+                2
+            )
+
+            new_status = "LOSS"
+
+        # ----------------------------------------------------
+        # UPDATE TRADE
+        # ----------------------------------------------------
+
+        trades.at[
+            idx,
+            "pnl"
+        ] = pnl
+
+        trades.at[
+            idx,
+            "status"
+        ] = new_status
+
+        trades.at[
+            idx,
+            "settle_price"
+        ] = round(
+            settlement_price,
+            5
+        )
+
+        trades.at[
+            idx,
+            "settle_timestamp"
+        ] = now.isoformat()
+
+        trades.at[
+            idx,
+            "settlement_price_timestamp"
+        ] = price_timestamp.isoformat()
+
+        trades.at[
+            idx,
+            "settlement_delay_minutes"
+        ] = round(
+            delay_minutes,
+            2
+        )
+
+        trades.at[
+            idx,
+            "settlement_note"
+        ] = (
+            "Settled using timestamped historical price"
+        )
+
+        settled_count += 1
+
+        print("-" * 50)
+
+        print(f"SETTLED TRADE {idx}")
+
+        print(f"Signal: {signal}")
+
+        print(f"Entry: {entry_price:.5f}")
+
+        print(
+            f"Settlement price: "
+            f"{settlement_price:.5f}"
+        )
+
+        print(
+            f"Intended settlement: "
+            f"{settlement_due.isoformat()}"
+        )
+
+        print(
+            f"Price observation: "
+            f"{price_timestamp.isoformat()}"
+        )
+
+        print(
+            f"Observation delay: "
+            f"{delay_minutes:.1f} minutes"
+        )
+
+        print(f"Result: {new_status}")
+
+        print(f"PnL: ${pnl:+.2f}")
+
+        print("-" * 50)
+
+    except Exception as e:
+
+        print(
+            f"Error processing trade {idx}: {e}"
+        )
+
+        trades.at[
+            idx,
+            "settlement_note"
+        ] = (
+            f"REVIEW_REQUIRED: Processing error: {e}"
+        )
+
+        review_count += 1
+
+
+# ============================================================
+# SAVE UPDATED TRADE HISTORY
+# ============================================================
+
+try:
+
+    trades.to_csv(
+        TRADES_PATH,
+        index=False
+    )
+
+    print(
+        f"Saved trade history: {TRADES_PATH}"
+    )
+
+except Exception as e:
+
+    print(
+        f"CRITICAL: Could not save trade history: {e}"
+    )
+
+    raise SystemExit(1)
+
+
+print(f"Trades settled: {settled_count}")
+print(f"Trades requiring review: {review_count}")
+
+
+# ============================================================
+# RECOVER LIVE POINT COUNT
+# ============================================================
+
+live_points = 0
+
+if os.path.exists(LIVE_PATH):
+
+    try:
+
+        live_df = pd.read_csv(LIVE_PATH)
+
+        live_points = len(live_df)
+
+    except Exception as e:
+
+        print(
+            f"Could not read live prices: {e}"
+        )
+
+
+# ============================================================
+# LOAD EXISTING ACCURACY HISTORY
+# ============================================================
+
+if os.path.exists(ACCURACY_PATH):
+
+    try:
+
+        accuracy_history = pd.read_csv(
+            ACCURACY_PATH
+        )
+
+    except Exception:
+
+        accuracy_history = pd.DataFrame()
+
+else:
+
+    accuracy_history = pd.DataFrame()
+
+
+if (
+    not accuracy_history.empty
+    and "live_points" in accuracy_history.columns
+):
+
+    try:
+
+        previous_max = pd.to_numeric(
+            accuracy_history["live_points"],
+            errors="coerce"
+        ).max()
+
+        if pd.notna(previous_max):
+
+            live_points = max(
+                live_points,
+                int(previous_max)
+            )
+
+    except Exception:
+
+        pass
+
+
+# ============================================================
+# CALCULATE REAL TRADING PERFORMANCE
+# ============================================================
+
+closed = 0
+wins = 0
+losses = 0
+
+trading_pnl = 0.0
+reset_adjustments = 0.0
+
+for _, row in trades.iterrows():
+
+    status = str(
+        row.get("status", "")
+    ).upper()
+
+    try:
+
+        pnl = float(
+            row.get("pnl", 0)
+        )
+
+    except Exception:
+
+        pnl = 0.0
+
+    # RESET is an accounting adjustment,
+    # not a successful trade.
+
+    if status == "RESET":
+
+        reset_adjustments += pnl
+
+        continue
+
+    if status in [
+        "WIN",
+        "LOSS",
+        "CLOSED",
+        "SETTLED"
+    ]:
+
+        closed += 1
+
+        trading_pnl += pnl
+
+        if pnl > 0:
+
+            wins += 1
+
+        elif pnl < 0:
+
+            losses += 1
+
+
+win_rate = (
+    wins / closed * 100
+    if closed > 0
+    else 0.0
+)
+
+# Balance includes reset adjustments.
+# Trading PnL excludes reset adjustments.
+
+balance = (
+    START_BALANCE
+    + trading_pnl
+    + reset_adjustments
+)
+
+total_trades = len(
+    trades[
+        trades["status"]
+        .astype(str)
+        .str.upper()
+        .ne("RESET")
+    ]
+)
+
+
+print("=" * 60)
+
+print("TRADING PERFORMANCE")
+
+print(f"Total trades: {total_trades}")
+print(f"Closed trades: {closed}")
+print(f"Wins: {wins}")
+print(f"Losses: {losses}")
+print(f"Win rate: {win_rate:.1f}%")
+print(f"Trading PnL: ${trading_pnl:+.2f}")
+print(f"Reset adjustments: ${reset_adjustments:+.2f}")
+print(f"Account balance: ${balance:.2f}")
+
+print("=" * 60)
+
+
+# ============================================================
+# UPDATE LIVE ACCURACY HISTORY
+# ============================================================
+
+try:
+
+    new_accuracy_row = pd.DataFrame([{
+
+        "timestamp": now.isoformat(),
+
         "live_points": live_points,
+
         "total_trades": total_trades,
-        "win_rate_pct": round(win_rate,1),
-        "total_pnl": round(total_pnl,2),
-        "balance": round(balance,2),
+
+        "win_rate_pct": round(
+            win_rate,
+            1
+        ),
+
+        "total_pnl": round(
+            trading_pnl,
+            2
+        ),
+
+        "balance": round(
+            balance,
+            2
+        )
+
     }])
-    
-    # If last row has same live_points and total_trades and no settlement, skip duplicate
-    if settled_count == 0 and len(acc) > 0:
+
+    should_append = True
+
+    if not accuracy_history.empty:
+
         try:
-            last = acc.iloc[-1]
-            if int(last.get("live_points",0)) == live_points and int(last.get("total_trades",0)) == total_trades:
-                print("No change in points or trades and no settlement - skipping accuracy log duplicate")
-                raise SystemExit(0)
-        except SystemExit:
-            raise
+
+            previous = accuracy_history.iloc[-1]
+
+            same_points = (
+                int(previous.get("live_points", -1))
+                == live_points
+            )
+
+            same_trades = (
+                int(previous.get("total_trades", -1))
+                == total_trades
+            )
+
+            same_pnl = (
+                round(
+                    float(previous.get("total_pnl", 0)),
+                    2
+                )
+                == round(trading_pnl, 2)
+            )
+
+            same_balance = (
+                round(
+                    float(previous.get("balance", 0)),
+                    2
+                )
+                == round(balance, 2)
+            )
+
+            if (
+                same_points
+                and same_trades
+                and same_pnl
+                and same_balance
+                and settled_count == 0
+            ):
+
+                should_append = False
+
         except Exception:
+
             pass
 
-    acc = pd.concat([acc, new_row], ignore_index=True)
-    acc.to_csv(acc_path, index=False)
-    print(f"Wrote {acc_path}: live_points={live_points} total_trades={total_trades} closed={closed} wins={wins} win_rate={win_rate:.1f}% pnl={total_pnl:.2f} balance={balance:.2f}")
+    if should_append:
 
-except SystemExit:
-    pass
+        accuracy_history = pd.concat(
+            [
+                accuracy_history,
+                new_accuracy_row
+            ],
+            ignore_index=True
+        )
+
+        accuracy_history.to_csv(
+            ACCURACY_PATH,
+            index=False
+        )
+
+        print(
+            "Updated live_accuracy.csv"
+        )
+
+    else:
+
+        print(
+            "No accuracy changes - duplicate skipped."
+        )
+
 except Exception as e:
-    print(f"Accuracy log update failed: {e}")
 
-print("Done")
+    print(
+        f"Accuracy update failed: {e}"
+    )
+
+
+# ============================================================
+# FINAL SUMMARY
+# ============================================================
+
+print("=" * 60)
+
+print("CANIC FXBOT SETTLEMENT COMPLETE")
+
+print(f"Settled: {settled_count}")
+
+print(f"Review required: {review_count}")
+
+print(f"Open positions remaining: {len(trades[trades['status'].astype(str).str.upper() == 'OPEN'])}")
+
+print(f"Balance: ${balance:.2f}")
+
+print("=" * 60)
