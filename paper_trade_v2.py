@@ -157,6 +157,13 @@ if balance < KILL_BALANCE:
         raise SystemExit(0)
 
 # --- Normal checks ---
+# --- PREVENT OVERLAPPING TRADES ---
+if has_open_trades(trades):
+    print(
+        "OPEN POSITION EXISTS - "
+        "No new trade until existing position is resolved."
+    )
+    raise SystemExit(0)
 # No new trades Friday, Saturday or Sunday
 if datetime.now(timezone.utc).weekday() >= 4:
     print("No trade - Friday/weekend restriction")
