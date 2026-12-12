@@ -184,47 +184,165 @@ emoji = "🟢" if signal=="BUY" else "🔴" if signal=="SELL" else "🟡"
 adx_label = "TRENDING ✅" if adx >= 20 else "CHOPPY ⚠️"
 lean = "Lean UP 📈" if prob > 55 else "Lean DOWN 📉" if prob < 45 else "No Edge 😴"
 
-balance = 100.0; total_pnl = 0.0; wins = 0; losses = 0; closed = 0; profit_factor = 0.0; max_dd = 0.0; streak = 0; longest_win = 0; longest_loss = 0
+# ==========================================
+# TRADING STATISTICS - CORRECTED
+# ==========================================
+
+balance = 100.0
+total_pnl = 0.0
+wins = 0
+losses = 0
+closed = 0
+profit_factor = 0.0
+max_dd = 0.0
+streak = 0
+longest_win = 0
+longest_loss = 0
+streak_type = "NONE"
+
+trading_pnls = []
+balance_adjustments = 0.0
+
 if len(trades) > 0 and "pnl" in trades.columns:
-    pnls = []
+
     for _, r in trades.iterrows():
+
+        status = str(
+            r.get("status", "")
+        ).upper()
+
         try:
-            if str(r.get("status","")).upper() in ["WIN","LOSS","CLOSED","SETTLED","RESET"]:
-                p = float(r.get("pnl",0) or 0)
-                pnls.append(p); total_pnl += p; closed += 1
-                if p > 0: wins += 1
-                elif p < 0: losses += 1
-        except Exception:
-            pass
-    balance = 100.0 + total_pnl
-    gross_profit = sum([p for p in pnls if p>0])
-    gross_loss = abs(sum([p for p in pnls if p<0])) or 1
-    profit_factor = gross_profit / gross_loss if gross_loss>0 else (gross_profit if gross_profit>0 else 0)
-    equity = [100.0]
-    for p in pnls:
-        equity.append(equity[-1]+p)
-    peak = equity[0]; dd = 0
-    for v in equity:
-        if v > peak: peak = v
-        d = peak - v
-        if d > dd: dd = d
-    max_dd = dd
-    cur_streak = 0; cur_type = None
-    for p in pnls:
-        if p>0:
-            if cur_type=="WIN": cur_streak+=1
-            else: cur_streak=1; cur_type="WIN"
-            longest_win = max(longest_win, cur_streak)
-        elif p<0:
-            if cur_type=="LOSS": cur_streak+=1
-            else: cur_streak=1; cur_type="LOSS"
-            longest_loss = max(longest_loss, cur_streak)
-    if len(pnls)>0:
-        streak = cur_streak; streak_type = cur_type
+            pnl = float(r.get("pnl", 0) or 0)
+        except (ValueError, TypeError):
+            pnl = 0.0
+
+        # RESET affects balance only.
+        # It is not a winning trade.
+
+        if status == "RESET":
+            balance_adjustments += pnl
+            continue
+
+        # VOID is excluded completely.
+
+        if status == "VOID":
+            continue
+
+        # Only completed trades count.
+
+        if status not in [
+            "WIN",
+            "LOSS",
+            "CLOSED",
+            "SETTLED"
+        ]:
+            continue
+
+        trading_pnls.append(pnl)
+
+        total_pnl += pnl
+        closed += 1
+
+        if pnl > 0:
+            wins += 1
+
+        elif pnl < 0:
+            losses += 1
+
+    # Account balance includes RESET adjustments.
+
+    balance = (
+        100.0
+        + total_pnl
+        + balance_adjustments
+    )
+
+    # ======================================
+    # PROFIT FACTOR
+    # ======================================
+
+    gross_profit = sum(
+        p for p in trading_pnls if p > 0
+    )
+
+    gross_loss = abs(
+        sum(p for p in trading_pnls if p < 0)
+    )
+
+    if gross_loss > 0:
+        profit_factor = gross_profit / gross_loss
+
+    elif gross_profit > 0:
+        profit_factor = float("inf")
+
     else:
-        streak_type="NONE"
-else:
-    streak_type="NONE"
+        profit_factor = 0.0
+
+    # ======================================
+    # MAX DRAWDOWN - TRADING ONLY
+    # ======================================
+
+    trading_equity = [100.0]
+
+    for pnl in trading_pnls:
+        trading_equity.append(
+            trading_equity[-1] + pnl
+        )
+
+    peak = trading_equity[0]
+
+    for value in trading_equity:
+
+        peak = max(peak, value)
+
+        drawdown = peak - value
+
+        max_dd = max(
+            max_dd,
+            drawdown
+        )
+
+    # ======================================
+    # WIN / LOSS STREAKS
+    # ======================================
+
+    current_streak = 0
+    current_type = None
+
+    for pnl in trading_pnls:
+
+        if pnl > 0:
+            result_type = "WIN"
+
+        elif pnl < 0:
+            result_type = "LOSS"
+
+        else:
+            current_streak = 0
+            current_type = None
+            continue
+
+        if result_type == current_type:
+            current_streak += 1
+
+        else:
+            current_streak = 1
+            current_type = result_type
+
+        if result_type == "WIN":
+            longest_win = max(
+                longest_win,
+                current_streak
+            )
+
+        else:
+            longest_loss = max(
+                longest_loss,
+                current_streak
+            )
+
+    streak = current_streak
+    streak_type = current_type or "NONE"
 
 win_rate = (wins/closed*100) if closed>0 else 0.0
 kill_color = "#22c55e" if balance >= 85 else "#eab308" if balance >= 70 else "#ef4444"
