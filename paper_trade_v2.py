@@ -157,8 +157,9 @@ if balance < KILL_BALANCE:
         raise SystemExit(0)
 
 # --- Normal checks ---
-if is_weekend():
-    print("📅 Weekend - No trade")
+# No new trades Friday, Saturday or Sunday
+if datetime.now(timezone.utc).weekday() >= 4:
+    print("No trade - Friday/weekend restriction")
     raise SystemExit(0)
 
 if is_nfp_friday():
