@@ -1,2 +1,2 @@
-date,pred_date,prob_up,prob,signal,raw_signal,rule,adx,adx_note,price,source
-2026-12-12 12:51,2026-12-10,49.4,49.4,HOLD,HOLD,45/55 Threshold,74.1,"TRENDING, trade allowed (was HOLD)",1.0892,PREDICTOR_FRESH
+date,price,prob_up,prob_logistic,prob_rf,prob_gb,signal,model
+2026-12-10,1.0892059803009033,0.4937225956930796,0.6067045137058366,0.489760374028275,0.384702899345127,HOLD,FOREX_ONLY_ENSEMBLE_COMPLETED_BARS
