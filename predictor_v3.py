@@ -241,23 +241,44 @@ df["month"] = df.index.month
 # --- FIX #2: REMOVED FAKE ECB/FED FEATURES ---
 # Old code had: df["ecb_days_since"] = (df.index.day % 30) - FAKE, removed
 
-df["target"] = (df["eurusd"].shift(-1) > df["eurusd"]).astype(int)
-# --- FIX #3: Remove last row that has bogus target (NaN > x = False -> 0) ---
-# Drop last row before dropna, because its target is always 0 (future price unknown)
-df = df.iloc[:-1]
-df = df.dropna()
+# ==========================================
+# TARGET AND TRAINING DATA ALIGNMENT
+# ==========================================
+
+# Keep all completed trading bars for prediction.
+# The final completed bar has no known next-day target.
+
+df = df.dropna().copy()
+
+# Calculate the next trading day's direction.
+next_close = df["eurusd"].shift(-1)
+
+df["target"] = (
+    next_close > df["eurusd"]
+).astype(int)
+
+# Remove the final row from TRAINING only.
+# Keep it available in df for live prediction.
+
+training_df = df.iloc[:-1].copy()
 
 feature_cols = [c for c in df.columns if c not in ["target", "eurusd", "eurgbp", "gbpusd", "usdchf", "eurjpy", "usdjpy", "audusd", "usdcad"]]
-print(f"Features: {len(feature_cols)} | usable training rows: {len(df)}")
+print(f"Features: {len(feature_cols)} | usable training rows: {len(training_df)}")
 
-df["is_shock"] = (df["ret_1"].abs() > 2.5 * df["vol_60"]).astype(int)
-shock = df[df["is_shock"] == 1][["ret_1"]].copy()
+training_df["is_shock"] = (
+    training_df["ret_1"].abs()
+    > 2.5 * training_df["vol_60"]
+).astype(int)
+
+shock = training_df[
+    training_df["is_shock"] == 1
+][["ret_1"]].copy()
 shock.to_csv("results/shock_days.csv")
 print(f"Logged {len(shock)} shock days")
 
-test_n = min(1268, int(len(df) * 0.35))
-train = df.iloc[:-test_n]
-test = df.iloc[-test_n:]
+test_n = min(1268, int(len(training_df) * 0.35))
+train = training_df.iloc[:-test_n]
+test = training_df.iloc[-test_n:]
 X_train, y_train = train[feature_cols], train["target"]
 X_test, y_test = test[feature_cols], test["target"]
 
@@ -307,13 +328,30 @@ for k, v in importances.head(15).items():
 
 print("\nNews log: nothing new (forex-only mode)")
 
-X_all_s = scaler.fit_transform(df[feature_cols])
-log_full = LogisticRegression(max_iter=1000, random_state=42).fit(X_all_s, df["target"])
-rf_full = RandomForestClassifier(n_estimators=300, max_depth=8, min_samples_leaf=20, n_jobs=-1, random_state=42).fit(df[feature_cols], df["target"])
-gb_full = GradientBoostingClassifier(n_estimators=200, max_depth=3, learning_rate=0.05, random_state=42).fit(df[feature_cols], df["target"])
+X_all_s = scaler.fit_transform(training_df[feature_cols])
+
+log_full = LogisticRegression(
+    max_iter=1000,
+    random_state=42
+).fit(X_all_s, training_df["target"])
+
+rf_full = RandomForestClassifier(
+    n_estimators=300,
+    max_depth=8,
+    min_samples_leaf=20,
+    random_state=42
+).fit(training_df[feature_cols], training_df["target"])
+
+gb_full = GradientBoostingClassifier(
+    n_estimators=200,
+    max_depth=3,
+    learning_rate=0.05,
+    random_state=42
+).fit(training_df[feature_cols], training_df["target"])
 
 print("PRICES LAST DATE:", prices.index[-1].date())
 print("FEATURE DF LAST DATE:", df.index[-1].date())
+print("TRAINING DF LAST DATE:", training_df.index[-1].date())
 
 last = df.iloc[[-1]][feature_cols]
 last_s = scaler.transform(last)
@@ -339,7 +377,7 @@ out = pd.DataFrame([{
 # ===================================
 # Evaluate previous prediction
 # ===================================
-check_previous_prediction(df)
+check_previous_prediction(prices)
 
 # ===================================
 # Save prediction history
