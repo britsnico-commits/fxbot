@@ -139,28 +139,42 @@ if len(audit_log) > 0:
 
     try:
 
+        # Normalize probabilities to percentages
+        # Handles both 0.495 and 49.5 formats
+
+        prob_values = pd.to_numeric(
+            audit_log["prob_up"],
+            errors="coerce"
+        )
+
+        prob_values = prob_values.where(
+            prob_values > 1,
+            prob_values * 100
+        )
+
+        # Only BUY/SELL confidence outside 45-55%
+
         confident = audit_log[
-        (audit_log["prob_up"] >= 55)
-        | (audit_log["prob_up"] <= 45)
-    ]
+            (prob_values > 55)
+            | (prob_values < 45)
+        ]
 
         conf_total = len(confident)
 
         if conf_total > 0:
-
             conf_correct = (
-            confident["correct"]
-            .astype(str)
-            .str.lower()
-            .eq("true")
-            .sum()
-        )
+                confident["correct"]
+                .astype(str)
+                .str.lower()
+                .eq("true")
+                .sum()
+            )
 
             conf_accuracy = (
-            conf_correct
-            / conf_total
-            * 100
-        )
+                conf_correct
+                / conf_total
+                * 100
+            )
 
     except Exception:
         pass
