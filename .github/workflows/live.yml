@@ -2,8 +2,8 @@ name: FXBOT Live Price Collector
 
 on:
   schedule:
-    - cron: '*/15 * * * *'  # Every 15 min
-    workflow_dispatch:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 
 concurrency:
   group: fxbot-results-main
