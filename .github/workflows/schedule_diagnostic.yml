@@ -1,0 +1,30 @@
+name: FXBOT Schedule Diagnostic
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Record execution details
+        env:
+          TRIGGER: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          echo "=================================="
+          echo "FXBOT SCHEDULE DIAGNOSTIC"
+          echo "=================================="
+          echo "Trigger: $TRIGGER"
+          echo "Expected cron: $SCHEDULE"
+          echo "Run ID: $RUN_ID"
+          echo "Execution UTC: $(date -u '+%Y-%m-%d %H:%M:%S')"
+          echo "=================================="
