@@ -629,7 +629,6 @@ for idx, row in trades.iterrows():
 # SAVE UPDATED TRADE HISTORY
 # ============================================================
 
-    try:
 try:
     temp_path = TRADES_PATH + ".tmp"
 
