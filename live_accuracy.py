@@ -629,25 +629,23 @@ for idx, row in trades.iterrows():
 # SAVE UPDATED TRADE HISTORY
 # ============================================================
 
-try:
+    try:
+        
+        temp_path = TRADES_PATH + ".tmp"
 
-temp_path = TRADES_PATH + ".tmp"
-
-trades.to_csv(
-    temp_path,
-    index=False
+        trades.to_csv(temp_path,
+        index=False
 )
 
-os.replace(
-    temp_path,
-    TRADES_PATH
+        os.replace(temp_path,
+        TRADES_PATH
 )
 
     print(
         f"Saved trade history: {TRADES_PATH}"
     )
 
-except Exception as e:
+    except Exception as e:
 
     print(
         f"CRITICAL: Could not save trade history: {e}"
