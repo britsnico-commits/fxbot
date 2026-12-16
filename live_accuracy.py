@@ -160,6 +160,21 @@ for column, default in required_defaults.items():
 
         trades[column] = default
 
+# ============================================================
+# FIX TIMESTAMP COLUMN DATA TYPES
+# ============================================================
+
+timestamp_columns = [
+    "settle_timestamp",
+    "settlement_due",
+    "settlement_price_timestamp",
+    "settlement_note"
+]
+
+for column in timestamp_columns:
+
+    trades[column] = trades[column].astype("string")
+
 
 # ============================================================
 # DOWNLOAD HISTORICAL MARKET PRICES
@@ -524,48 +539,39 @@ for idx, row in trades.iterrows():
         # UPDATE TRADE
         # ----------------------------------------------------
 
-        trades.at[
-            idx,
-            "pnl"
-        ] = pnl
+        # ----------------------------------------------------
+        # UPDATE TRADE - SAFE TRANSACTION
+        # ----------------------------------------------------
 
-        trades.at[
-            idx,
-            "status"
-        ] = new_status
+        # Prepare and validate all settlement values first.
 
-        trades.at[
-            idx,
-            "settle_price"
-        ] = round(
-            settlement_price,
-            5
-        )
+        settlement_values = {
+            "pnl": round(float(pnl), 2),
+            "status": str(new_status),
+            "settle_price": round(float(settlement_price), 5),
+            "settle_timestamp": now.isoformat(),
+            "settlement_price_timestamp": price_timestamp.isoformat(),
+            "settlement_delay_minutes": round(
+                float(delay_minutes), 2
+            ),
+            "settlement_note": (
+                "Settled using timestamped historical price"
+            )
+        }
 
-        trades.at[
-            idx,
-            "settle_timestamp"
-        ] = now.isoformat()
+        # Update a temporary copy.
+        # The original trade remains unchanged if an
+        # assignment fails.
 
-        trades.at[
-            idx,
-            "settlement_price_timestamp"
-        ] = price_timestamp.isoformat()
+        updated_trades = trades.copy(deep=True)
 
-        trades.at[
-            idx,
-            "settlement_delay_minutes"
-        ] = round(
-            delay_minutes,
-            2
-        )
+        for column, value in settlement_values.items():
+            updated_trades.at[idx, column] = value
 
-        trades.at[
-            idx,
-            "settlement_note"
-        ] = (
-            "Settled using timestamped historical price"
-        )
+        # Only accept the completed update after every
+        # settlement field has been assigned successfully.
+
+        trades = updated_trades
 
         settled_count += 1
 
@@ -625,10 +631,17 @@ for idx, row in trades.iterrows():
 
 try:
 
-    trades.to_csv(
-        TRADES_PATH,
-        index=False
-    )
+temp_path = TRADES_PATH + ".tmp"
+
+trades.to_csv(
+    temp_path,
+    index=False
+)
+
+os.replace(
+    temp_path,
+    TRADES_PATH
+)
 
     print(
         f"Saved trade history: {TRADES_PATH}"
