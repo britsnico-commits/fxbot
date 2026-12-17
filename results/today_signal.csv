@@ -1,2 +1,2 @@
 date,pred_date,prob_up,prob,signal,raw_signal,rule,adx,adx_note,price,source
-2026-12-16 09:47,2026-12-15,62.5,62.5,BUY,BUY,45/55 Threshold,76.0,"TRENDING, trade allowed (was BUY)",1.0743,PREDICTOR_FRESH
+2026-12-17 02:06,2026-12-16,60.9,60.9,BUY,BUY,45/55 Threshold,77.5,"TRENDING, trade allowed (was BUY)",1.076,PREDICTOR_FRESH
