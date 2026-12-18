@@ -1,0 +1,161 @@
+name: FXBOT Trade 7 Settlement Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas yfinance
+
+      - name: Verify Trade 7 settlement
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          import yfinance as yf
+
+          print("=" * 60)
+          print("CANIC FXBOT - TRADE 7 VERIFICATION")
+          print("=" * 60)
+
+          trades = pd.read_csv("results/paper_trades.csv")
+
+          target = trades[
+              (trades["signal"].astype(str).str.upper() == "BUY")
+              & (trades["status"].astype(str).str.upper() == "WIN")
+              & (trades["pnl"].round(2) == 12.75)
+          ]
+
+          if target.empty:
+              raise SystemExit("Trade 7 not found.")
+
+          row = target.iloc[-1]
+
+          print("\nRECORDED TRADE")
+          print(row.to_string())
+
+          due = pd.to_datetime(
+              row["settlement_due"],
+              utc=True
+          )
+
+          recorded_price = float(
+              row["settle_price"]
+          )
+
+          recorded_time = pd.to_datetime(
+              row["settlement_price_timestamp"],
+              utc=True
+          )
+
+          print("\nDOWNLOADING HISTORICAL PRICES")
+
+          data = yf.download(
+              "EURUSD=X",
+              start="2026-12-17",
+              end="2026-12-19",
+              interval="15m",
+              auto_adjust=True,
+              progress=False
+          )
+
+          if data.empty:
+              raise SystemExit(
+                  "Historical 15-minute data unavailable."
+              )
+
+          if isinstance(data.columns, pd.MultiIndex):
+              data.columns = data.columns.get_level_values(0)
+
+          data.index = pd.to_datetime(data.index, utc=True)
+          data = data.sort_index()
+
+          print("\nCANDLES AROUND SETTLEMENT")
+          nearby = data.loc[
+              "2026-12-17 21:30:00+00:00":
+              "2026-12-17 22:30:00+00:00"
+          ]
+
+          print(nearby[["Close"]].to_string())
+
+          # Yahoo labels each 15-minute candle by its start.
+          # Its close becomes available at candle end.
+
+          data["available_at"] = (
+              data.index + pd.Timedelta(minutes=15)
+          )
+
+          eligible = data[
+              data["available_at"] >= due
+          ]
+
+          if eligible.empty:
+              raise SystemExit(
+                  "No eligible settlement observation."
+              )
+
+          first = eligible.iloc[0]
+
+          verified_price = float(first["Close"])
+          verified_time = first["available_at"]
+
+          delay = (
+              verified_time - due
+          ).total_seconds() / 60
+
+          price_difference = abs(
+              verified_price - recorded_price
+          )
+
+          print("\nVERIFICATION RESULT")
+          print(f"Settlement due: {due}")
+          print(f"Recorded price: {recorded_price:.8f}")
+          print(f"Verified price: {verified_price:.8f}")
+          print(f"Recorded observation: {recorded_time}")
+          print(f"Verified observation: {verified_time}")
+          print(f"Delay: {delay:.2f} minutes")
+          print(f"Price difference: {price_difference:.8f}")
+
+          price_matches = (
+              price_difference <= 0.00001
+          )
+
+          time_matches = (
+              verified_time == recorded_time
+          )
+
+          entry = float(row["price"])
+          signal = str(row["signal"]).upper()
+
+          if signal == "BUY":
+              calculated_win = verified_price > entry
+          else:
+              calculated_win = verified_price < entry
+
+          print(f"Price matches: {price_matches}")
+          print(f"Timestamp matches: {time_matches}")
+          print(f"WIN condition satisfied: {calculated_win}")
+
+          if price_matches and time_matches and calculated_win:
+              print("\nRESULT: TRADE 7 SETTLEMENT VERIFIED")
+          else:
+              print("\nRESULT: DISCREPANCY REQUIRES INVESTIGATION")
+
+          print("=" * 60)
+          PY
