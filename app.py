@@ -565,6 +565,186 @@ with audit_col:
 st.caption(
     "Directional Accuracy uses next completed trading day. Trade results use 20-hour settlement after spread."
         )
+# ============================================================
+# TRADE VERIFICATION & AUDIT PANEL
+# ============================================================
+
+st.markdown("### 🔎 Trade Verification & Audit")
+
+verification = load_csv("results/trade_verification.csv")
+
+if not trades.empty and "status" in trades.columns:
+
+    completed_trades = trades[
+        trades["status"]
+        .astype(str)
+        .str.upper()
+        .isin(["WIN", "LOSS"])
+    ]
+
+    if not completed_trades.empty:
+
+        latest_trade = completed_trades.iloc[-1]
+
+        trade_time = str(
+            latest_trade.get("timestamp", "")
+        )
+
+        signal = str(
+            latest_trade.get("signal", "")
+        ).upper()
+
+        entry_price = float(
+            latest_trade.get("price", 0)
+        )
+
+        settlement_price = float(
+            latest_trade.get("settle_price", 0)
+        )
+
+        settlement_due = str(
+            latest_trade.get("settlement_due", "")
+        )
+
+        observation_time = str(
+            latest_trade.get(
+                "settlement_price_timestamp", ""
+            )
+        )
+
+        pnl = float(
+            latest_trade.get("pnl", 0)
+        )
+
+        status = str(
+            latest_trade.get("status", "")
+        ).upper()
+
+        verification_status = "PENDING"
+
+        if not verification.empty:
+
+            if (
+                "timestamp" in verification.columns
+                and "verification_status" in verification.columns
+            ):
+
+                match = verification[
+                    verification["timestamp"]
+                    .astype(str)
+                    == trade_time
+                ]
+
+                if not match.empty:
+
+                    verification_status = str(
+                        match.iloc[-1][
+                            "verification_status"
+                        ]
+                    ).upper()
+
+        if verification_status == "VERIFIED":
+
+            st.success(
+                "Independent settlement verification: VERIFIED"
+            )
+
+        elif verification_status == "DISCREPANCY":
+
+            st.error(
+                "Independent settlement verification: DISCREPANCY"
+            )
+
+        else:
+
+            st.warning(
+                "Independent settlement verification: PENDING"
+            )
+
+        c1, c2, c3 = st.columns(3)
+
+        with c1:
+
+            st.metric(
+                "Trade Result",
+                status
+            )
+
+            st.metric(
+                "Direction",
+                signal
+            )
+
+        with c2:
+
+            st.metric(
+                "Entry Price",
+                f"{entry_price:.5f}"
+            )
+
+            st.metric(
+                "Settlement Price",
+                f"{settlement_price:.5f}"
+            )
+
+        with c3:
+
+            st.metric(
+                "Profit / Loss",
+                f"${pnl:+.2f}"
+            )
+
+            st.metric(
+                "Verification",
+                verification_status
+            )
+
+        with st.expander(
+            "View settlement evidence"
+        ):
+
+            st.write(
+                "Trade opened:",
+                trade_time
+            )
+
+            st.write(
+                "Settlement deadline:",
+                settlement_due
+            )
+
+            st.write(
+                "Historical price observation:",
+                observation_time
+            )
+
+            st.write(
+                "Recorded settlement result:",
+                status
+            )
+
+            st.caption(
+                "Verification requires an independent "
+                "historical market-price comparison. "
+                "A recorded WIN or LOSS alone does not "
+                "constitute independent verification."
+            )
+
+    else:
+
+        st.info(
+            "No completed trades available for verification."
+        )
+
+else:
+
+    st.info(
+        "Trade history is not available."
+    )
+
+# ============================================================
+# END TRADE VERIFICATION PANEL
+# ============================================================
 
 s1, s2, s3, s4, s5, s6, s7 = st.columns(7)
 with s1:
