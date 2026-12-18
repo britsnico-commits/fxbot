@@ -455,7 +455,11 @@ for _, trade in trades.iterrows():
         # ----------------------------------------------------
 
         elif abs(
-            entry_price - raw_entry - SPREAD
+            entry_price - (
+                  raw_entry + SPREAD
+                  if signal == "BUY"
+                  else raw_entry - SPREAD
+            )
         ) > PRICE_TOLERANCE:
 
             verification_status = "DISCREPANCY"
