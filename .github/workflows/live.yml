@@ -31,6 +31,9 @@ jobs:
       - name: Check and settle open trades
         run: |
           python live_accuracy.py
+      - name: Independently verify settled trades
+        run: |
+          python verify_trades.py
 
       - name: Commit live points
         run: |
