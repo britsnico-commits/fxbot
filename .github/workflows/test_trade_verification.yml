@@ -1,0 +1,54 @@
+name: FXBOT Automated Verification Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas yfinance
+
+      - name: Check Python syntax
+        run: |
+          python -m py_compile verify_trades.py
+
+      - name: Run independent verification
+        run: |
+          python verify_trades.py
+
+      - name: Inspect verification results
+        run: |
+          python - <<'PY'
+          import pandas as pd
+
+          path = "results/trade_verification.csv"
+
+          df = pd.read_csv(path)
+
+          print("Verification records:", len(df))
+
+          print("\nStatus breakdown:")
+          print(df["verification_status"].value_counts())
+
+          print("\nLatest records:")
+          print(df.tail(10).to_string(index=False))
+
+          print("\nDuplicate trade timestamps:")
+          print(df["timestamp"].duplicated().sum())
+          PY
