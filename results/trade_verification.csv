@@ -1,0 +1,2 @@
+timestamp,verification_status,recorded_price,verified_price,settlement_due,observation_timestamp,price_difference,verification_note
+2026-12-17T02:06:08+00:00,VERIFIED,1.07296,1.07296145,2026-12-17T22:06:08+00:00,2026-12-17T22:15:00+00:00,0.00000145,Independent Yahoo Finance 15m settlement verification passed
