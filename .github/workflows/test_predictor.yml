@@ -1,0 +1,51 @@
+name: FXBOT Predictor Runtime Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install yfinance pandas numpy scikit-learn
+
+      - name: Check Python syntax
+        run: |
+          python -m py_compile predictor_v3.py
+
+      - name: Run predictor and audit
+        run: |
+          python predictor_v3.py
+
+      - name: Inspect generated audit
+        run: |
+          python - <<'PY'
+          import pandas as pd
+
+          audit = pd.read_csv("results/audit_log.csv")
+
+          print("Total audit rows:", len(audit))
+          print("Duplicate outcome dates:",
+                audit["outcome_date"].dropna().duplicated().sum())
+
+          print("\nLatest audit records:")
+          print(audit.tail(5).to_string(index=False))
+
+          print("\nAudit columns:")
+          print(list(audit.columns))
+          PY
