@@ -1,0 +1,146 @@
+name: FXBOT Historical Audit Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas yfinance
+
+      - name: Verify disputed prediction
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          import yfinance as yf
+
+          print("=" * 60)
+          print("FXBOT HISTORICAL AUDIT VERIFICATION")
+          print("=" * 60)
+
+          audit = pd.read_csv("results/audit_log.csv")
+
+          target = audit[
+              audit["outcome_date"].astype(str)
+              == "2026-12-17"
+          ]
+
+          if target.empty:
+              raise SystemExit(
+                  "Disputed audit record not found."
+              )
+
+          row = target.iloc[-1]
+
+          print("\nRECORDED AUDIT")
+          print(row.to_string())
+
+          data = yf.download(
+              "EURUSD=X",
+              start="2026-12-15",
+              end="2026-12-19",
+              interval="1d",
+              auto_adjust=True,
+              progress=False
+          )
+
+          if data.empty:
+              raise SystemExit(
+                  "Historical market data unavailable."
+              )
+
+          if isinstance(data.columns, pd.MultiIndex):
+              data.columns = data.columns.get_level_values(0)
+
+          data.index = pd.to_datetime(
+              data.index,
+              utc=True
+          )
+
+          print("\nHISTORICAL DAILY CLOSES")
+          print(data[["Close"]].to_string())
+
+          dates = list(data.index.date)
+
+          start_date = pd.Timestamp(
+              "2026-12-16"
+          ).date()
+
+          end_date = pd.Timestamp(
+              "2026-12-17"
+          ).date()
+
+          if start_date not in dates or end_date not in dates:
+              raise SystemExit(
+                  "Required historical candles missing."
+              )
+
+          start_price = float(
+              data.loc[data.index.date == start_date, "Close"].iloc[0]
+          )
+
+          end_price = float(
+              data.loc[data.index.date == end_date, "Close"].iloc[0]
+          )
+
+          move_pct = (
+              (end_price - start_price)
+              / start_price
+          ) * 100
+
+          actual = (
+              "BUY"
+              if end_price > start_price
+              else "SELL"
+          )
+
+          predicted = str(
+              row["predicted"]
+          ).upper()
+
+          correct = actual == predicted
+
+          print("\nVERIFICATION RESULT")
+          print(f"Prediction date: {start_date}")
+          print(f"Outcome date: {end_date}")
+          print(f"Reference close: {start_price:.8f}")
+          print(f"Outcome close: {end_price:.8f}")
+          print(f"Movement: {move_pct:+.6f}%")
+          print(f"Predicted: {predicted}")
+          print(f"Actual: {actual}")
+          print(f"Correct: {correct}")
+
+          recorded_move = float(row["move_pct"])
+
+          difference = abs(
+              move_pct - recorded_move
+          )
+
+          print("\nCOMPARISON")
+          print(f"Recorded movement: {recorded_move:+.6f}%")
+          print(f"Calculated movement: {move_pct:+.6f}%")
+          print(f"Difference: {difference:.6f} percentage points")
+
+          if difference <= 0.01:
+              print("RESULT: RECORDED AUDIT MATCHES")
+          else:
+              print("RESULT: DISCREPANCY REQUIRES INVESTIGATION")
+
+          print("=" * 60)
+          PY
