@@ -1,7 +1,7 @@
 timestamp,verification_status,recorded_price,verified_price,settlement_due,observation_timestamp,price_difference,verification_note,verified_at
 2026-12-17T02:06:08+00:00,VERIFIED,1.07296,1.07296145,2026-12-17T22:06:08+00:00,2026-12-17T22:15:00+00:00,1.45e-06,Independent Yahoo Finance 15m settlement verification passed,
 2026-12-15T16:00:03+00:00,VERIFIED,1.07055,1.0705492496490479,2026-12-16T12:00:03+00:00,2026-12-16T12:15:00+00:00,7.503509520390139e-07,"Historical price, timestamp, spread, result and payout independently verified",2026-12-18T19:45:32.996988+00:00
-2026-11-26T12:14:05+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-19T10:00:40.631607+00:00
-2026-11-27T22:59:41+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-19T10:00:40.631607+00:00
-2026-11-30T23:15:50+00:00,PENDING,1.08625,,,,,Required trade fields missing or invalid,2026-12-19T10:00:40.631607+00:00
-2026-12-07T23:09:13+00:00,PENDING,1.0866,,,,,Required trade fields missing or invalid,2026-12-19T10:00:40.631607+00:00
+2026-11-26T12:14:05+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-19T10:15:37.409805+00:00
+2026-11-27T22:59:41+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-19T10:15:37.409805+00:00
+2026-11-30T23:15:50+00:00,PENDING,1.08625,,,,,Required trade fields missing or invalid,2026-12-19T10:15:37.409805+00:00
+2026-12-07T23:09:13+00:00,PENDING,1.0866,,,,,Required trade fields missing or invalid,2026-12-19T10:15:37.409805+00:00
