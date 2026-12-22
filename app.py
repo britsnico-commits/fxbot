@@ -1,23 +1,11 @@
 # ============================================================
 # CANIC FXBOT
-# RESPONSIVE TRADING DASHBOARD
-# ============================================================
-#
-# Desktop + Mobile Browser + Mobile Streamlit View
-#
-# DASHBOARD ONLY
-#
-# Does not:
-# - Open trades
-# - Settle trades
-# - Modify prediction results
-# - Modify trading records
-# - Modify verification records
-#
+# RESPONSIVE DASHBOARD - DARK MODE & MOBILE FIX
 # ============================================================
 
 import os
 import math
+import html
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -45,11 +33,451 @@ os.makedirs("results", exist_ok=True)
 
 
 # ============================================================
-# SESSION STATE
+# DARK MODE - SINGLE SOURCE OF TRUTH
 # ============================================================
 
-if "dark_mode" not in st.session_state:
-    st.session_state.dark_mode = False
+# The widget owns this key.
+# Do not assign the result of st.toggle back to the same key.
+
+if "fx_dark_mode" not in st.session_state:
+    st.session_state.fx_dark_mode = False
+
+
+# Render toggle BEFORE calculating theme colours.
+
+header_left, header_right = st.columns([4, 1])
+
+with header_right:
+    st.toggle(
+        "Dark Mode",
+        key="fx_dark_mode"
+    )
+
+is_dark = st.session_state.fx_dark_mode
+
+
+# ============================================================
+# THEME COLOURS
+# ============================================================
+
+BG = "#0b1220" if is_dark else "#f3f6fb"
+CARD = "#172338" if is_dark else "#ffffff"
+TEXT = "#f1f5f9" if is_dark else "#172033"
+MUTED = "#a7b4c8" if is_dark else "#64748b"
+BORDER = "#334155" if is_dark else "#e2e8f0"
+
+BLUE = "#3b82f6"
+GREEN = "#16a34a"
+RED = "#dc2626"
+AMBER = "#d97706"
+PURPLE = "#8b5cf6"
+
+
+# ============================================================
+# RESPONSIVE CSS
+# ============================================================
+
+st.markdown(
+    f"""
+<style>
+
+.stApp {{
+    background-color: {BG};
+    color: {TEXT};
+}}
+
+html, body {{
+    background-color: {BG};
+    color: {TEXT};
+}}
+
+[data-testid="stAppViewContainer"] {{
+    background-color: {BG};
+    color: {TEXT};
+}}
+
+[data-testid="stHeader"] {{
+    background: transparent;
+}}
+
+[data-testid="stMain"] {{
+    background-color: {BG};
+}}
+
+.block-container {{
+    max-width: 1450px;
+    padding-top: 0.8rem;
+    padding-bottom: 2rem;
+}}
+
+h1, h2, h3, h4, p, label {{
+    color: {TEXT};
+}}
+
+[data-testid="stMarkdownContainer"] {{
+    color: {TEXT};
+}}
+
+[data-testid="stMetric"] {{
+    background-color: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 14px;
+    padding: 14px 16px;
+    min-width: 0;
+}}
+
+[data-testid="stMetricLabel"] {{
+    color: {MUTED};
+}}
+
+[data-testid="stMetricValue"] {{
+    color: {TEXT};
+}}
+
+[data-testid="stMetricDelta"] {{
+    color: {TEXT};
+}}
+
+[data-testid="stExpander"] {{
+    background-color: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 12px;
+}}
+
+[data-testid="stVerticalBlock"] {{
+    min-width: 0;
+}}
+
+[data-testid="stHorizontalBlock"] {{
+    gap: 0.8rem;
+}}
+
+[data-testid="stDataFrame"] {{
+    border-radius: 12px;
+    overflow: hidden;
+}}
+
+.fx-title {{
+    font-size: 27px;
+    font-weight: 850;
+    letter-spacing: -0.7px;
+    color: {TEXT};
+}}
+
+.fx-subtitle {{
+    font-size: 12px;
+    color: {MUTED};
+    margin-top: 4px;
+}}
+
+.fx-section {{
+    font-size: 18px;
+    font-weight: 800;
+    color: {TEXT};
+    margin: 22px 0 12px;
+}}
+
+.fx-card {{
+    background-color: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    color: {TEXT};
+    overflow-wrap: anywhere;
+}}
+
+.fx-card-title {{
+    color: {MUTED};
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+}}
+
+.fx-value {{
+    font-size: 28px;
+    font-weight: 850;
+    line-height: 1.15;
+    color: {TEXT};
+}}
+
+.fx-small {{
+    font-size: 12px;
+    color: {MUTED};
+    line-height: 1.5;
+}}
+
+.fx-divider {{
+    border-top: 1px solid {BORDER};
+    margin: 12px 0;
+}}
+
+.fx-signal {{
+    background: linear-gradient(
+        135deg,
+        #f59e0b,
+        #b45309
+    );
+    border-radius: 16px;
+    padding: 18px;
+    color: white;
+    margin-bottom: 12px;
+}}
+
+.fx-signal-title {{
+    font-size: 11px;
+    font-weight: 800;
+    opacity: 0.9;
+    letter-spacing: 0.8px;
+}}
+
+.fx-signal-main {{
+    font-size: 36px;
+    font-weight: 900;
+    margin: 8px 0;
+}}
+
+.fx-signal-details {{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}}
+
+.fx-signal-number {{
+    font-size: 23px;
+    font-weight: 850;
+}}
+
+.fx-balance {{
+    background: linear-gradient(
+        135deg,
+        #111827,
+        #1e293b
+    );
+    color: white;
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+}}
+
+.fx-balance-value {{
+    font-size: 35px;
+    font-weight: 900;
+    margin: 8px 0;
+}}
+
+.fx-status {{
+    display: inline-block;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 800;
+    background: {'#243247' if is_dark else '#f1f5f9'};
+}}
+
+.fx-row {{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    margin: 8px 0;
+}}
+
+.fx-row-label {{
+    color: {MUTED};
+    font-size: 12px;
+}}
+
+.fx-row-value {{
+    color: {TEXT};
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+}}
+
+.fx-note {{
+    background: {'#172338' if is_dark else '#eaf2ff'};
+    color: {TEXT};
+    border-left: 3px solid {BLUE};
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 8px 0 12px;
+}}
+
+.fx-trade-card {{
+    background: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 12px;
+    padding: 13px 15px;
+    margin-bottom: 9px;
+    color: {TEXT};
+}}
+
+.fx-trade-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}}
+
+.fx-trade-direction {{
+    font-size: 16px;
+    font-weight: 850;
+}}
+
+.fx-trade-pnl {{
+    font-size: 17px;
+    font-weight: 850;
+}}
+
+.fx-trade-meta {{
+    display: flex;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: {MUTED};
+    margin-top: 8px;
+}}
+
+.fx-desktop-history {{
+    display: block;
+}}
+
+.fx-mobile-history {{
+    display: none;
+}}
+
+@media (max-width: 900px) {{
+
+    .block-container {{
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
+    }}
+
+    .fx-title {{
+        font-size: 23px;
+    }}
+
+    .fx-desktop-history {{
+        display: none;
+    }}
+
+    .fx-mobile-history {{
+        display: block;
+    }}
+
+}}
+
+@media (max-width: 600px) {{
+
+    .block-container {{
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+        padding-top: 0.5rem;
+    }}
+
+    .fx-title {{
+        font-size: 21px;
+    }}
+
+    .fx-subtitle {{
+        font-size: 11px;
+    }}
+
+    .fx-section {{
+        font-size: 16px;
+        margin-top: 18px;
+    }}
+
+    .fx-card {{
+        padding: 13px;
+        border-radius: 12px;
+    }}
+
+    .fx-signal {{
+        padding: 15px;
+    }}
+
+    .fx-signal-main {{
+        font-size: 30px;
+    }}
+
+    .fx-signal-number {{
+        font-size: 20px;
+    }}
+
+    .fx-balance-value {{
+        font-size: 28px;
+    }}
+
+    .fx-value {{
+        font-size: 23px;
+    }}
+
+    [data-testid="stMetric"] {{
+        padding: 10px;
+    }}
+
+    [data-testid="stMetricValue"] {{
+        font-size: 22px;
+    }}
+
+    [data-testid="stHorizontalBlock"] {{
+        gap: 0.5rem;
+    }}
+
+}}
+
+</style>
+""",
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# HEADER
+# ============================================================
+
+with header_left:
+
+    st.markdown(
+        """
+<div class="fx-title">📈 CANIC FXBOT</div>
+<div class="fx-subtitle">
+EUR/USD • Paper Trading • Automated Forecasting & Verification
+</div>
+""",
+        unsafe_allow_html=True
+    )
+
+st.caption(
+    "45/55 probability rule • ADX filter • "
+    "20-hour settlement • 2-pip spread • "
+    "60-second refresh"
+)
+
+
+# ============================================================
+# AUTO REFRESH
+# ============================================================
+
+try:
+    from streamlit_autorefresh import st_autorefresh
+
+    st_autorefresh(
+        interval=60000,
+        key="fxbot_refresh"
+    )
+
+except Exception:
+    pass
 
 
 # ============================================================
@@ -57,6 +485,7 @@ if "dark_mode" not in st.session_state:
 # ============================================================
 
 def load_csv(path):
+
     try:
         if os.path.exists(path):
             return pd.read_csv(path)
@@ -67,6 +496,7 @@ def load_csv(path):
 
 
 def safe_float(value, default=0.0):
+
     try:
         number = float(value)
 
@@ -80,7 +510,14 @@ def safe_float(value, default=0.0):
 
 
 def safe_text(value, default="N/A"):
-    if value is None or pd.isna(value):
+
+    try:
+        if pd.isna(value):
+            return default
+    except Exception:
+        pass
+
+    if value is None:
         return default
 
     text = str(value).strip()
@@ -92,6 +529,7 @@ def safe_text(value, default="N/A"):
 
 
 def normalize_probability(value):
+
     value = safe_float(value)
 
     if 0 < value <= 1:
@@ -101,6 +539,7 @@ def normalize_probability(value):
 
 
 def parse_timestamp(value):
+
     try:
         result = pd.to_datetime(
             value,
@@ -118,6 +557,7 @@ def parse_timestamp(value):
 
 
 def format_timestamp(value):
+
     timestamp = parse_timestamp(value)
 
     if timestamp is None:
@@ -133,6 +573,7 @@ def normalize_status(value):
 
 
 def status_color(status):
+
     status = normalize_status(status)
 
     if status in ["WIN", "VERIFIED", "CORRECT"]:
@@ -147,15 +588,12 @@ def status_color(status):
     return "#64748b"
 
 
-def format_money(value):
-    return f"${safe_float(value):,.2f}"
-
-
 def format_signed_money(value):
     return f"${safe_float(value):+,.2f}"
 
 
 def get_live_chart(live_prices_df):
+
     try:
         data = yf.download(
             "EURUSD=X",
@@ -207,7 +645,10 @@ def get_live_chart(live_prices_df):
 
                 latest_time = data["timestamp"].max()
 
-                cutoff = latest_time - pd.Timedelta(hours=24)
+                cutoff = (
+                    latest_time
+                    - pd.Timedelta(hours=24)
+                )
 
                 data = data[
                     data["timestamp"] >= cutoff
@@ -238,438 +679,6 @@ verification = load_csv("results/trade_verification.csv")
 
 
 # ============================================================
-# THEME
-# ============================================================
-
-is_dark = st.session_state.dark_mode
-
-BG = "#0b1220" if is_dark else "#f3f6fb"
-CARD = "#172338" if is_dark else "#ffffff"
-TEXT = "#f1f5f9" if is_dark else "#172033"
-MUTED = "#a7b4c8" if is_dark else "#64748b"
-BORDER = "#334155" if is_dark else "#e2e8f0"
-
-BLUE = "#3b82f6"
-GREEN = "#16a34a"
-RED = "#dc2626"
-AMBER = "#d97706"
-PURPLE = "#8b5cf6"
-
-
-# ============================================================
-# RESPONSIVE CSS
-# ============================================================
-
-st.markdown(
-    f"""
-<style>
-
-.stApp {{
-    background: {BG};
-    color: {TEXT};
-}}
-
-.block-container {{
-    max-width: 1500px;
-    padding-top: 1.2rem;
-    padding-bottom: 2rem;
-}}
-
-header[data-testid="stHeader"] {{
-    background: transparent;
-}}
-
-h1, h2, h3, h4 {{
-    color: {TEXT};
-    letter-spacing: -0.02em;
-}}
-
-div[data-testid="stMetric"] {{
-    background: {CARD};
-    border: 1px solid {BORDER};
-    border-radius: 14px;
-    padding: 14px 16px;
-    min-width: 0;
-}}
-
-div[data-testid="stMetricLabel"] {{
-    color: {MUTED};
-}}
-
-div[data-testid="stMetricValue"] {{
-    color: {TEXT};
-}}
-
-div[data-testid="stVerticalBlock"] {{
-    min-width: 0;
-}}
-
-div[data-testid="stHorizontalBlock"] {{
-    gap: 0.8rem;
-}}
-
-div[data-testid="stExpander"] {{
-    border-radius: 12px;
-    border-color: {BORDER};
-}}
-
-div[data-testid="stDataFrame"] {{
-    border-radius: 12px;
-    overflow: hidden;
-}}
-
-.fx-header {{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 12px;
-}}
-
-.fx-title {{
-    font-size: 28px;
-    font-weight: 850;
-    letter-spacing: -0.7px;
-    color: {TEXT};
-}}
-
-.fx-subtitle {{
-    font-size: 12px;
-    color: {MUTED};
-    margin-top: 4px;
-}}
-
-.fx-section {{
-    font-size: 18px;
-    font-weight: 800;
-    color: {TEXT};
-    margin: 24px 0 12px;
-}}
-
-.fx-card {{
-    background: {CARD};
-    border: 1px solid {BORDER};
-    border-radius: 16px;
-    padding: 18px;
-    margin-bottom: 12px;
-    color: {TEXT};
-    overflow-wrap: anywhere;
-}}
-
-.fx-card-title {{
-    color: {MUTED};
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin-bottom: 10px;
-}}
-
-.fx-value {{
-    font-size: 29px;
-    font-weight: 850;
-    line-height: 1.15;
-    color: {TEXT};
-}}
-
-.fx-small {{
-    font-size: 12px;
-    color: {MUTED};
-    line-height: 1.5;
-}}
-
-.fx-divider {{
-    border-top: 1px solid {BORDER};
-    margin: 12px 0;
-}}
-
-.fx-signal {{
-    background: linear-gradient(
-        135deg,
-        #f59e0b,
-        #b45309
-    );
-    border-radius: 16px;
-    padding: 20px;
-    color: white;
-    margin-bottom: 12px;
-}}
-
-.fx-signal-title {{
-    font-size: 11px;
-    font-weight: 800;
-    opacity: 0.9;
-    letter-spacing: 0.8px;
-}}
-
-.fx-signal-main {{
-    font-size: 38px;
-    font-weight: 900;
-    margin: 8px 0;
-}}
-
-.fx-signal-details {{
-    display: flex;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-}}
-
-.fx-signal-number {{
-    font-size: 24px;
-    font-weight: 850;
-}}
-
-.fx-balance {{
-    background: linear-gradient(
-        135deg,
-        #111827,
-        #1e293b
-    );
-    color: white;
-    border-radius: 16px;
-    padding: 20px;
-    margin-bottom: 12px;
-}}
-
-.fx-balance-value {{
-    font-size: 36px;
-    font-weight: 900;
-    margin: 8px 0;
-}}
-
-.fx-status {{
-    display: inline-block;
-    border-radius: 999px;
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 800;
-}}
-
-.fx-row {{
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    align-items: center;
-    margin: 8px 0;
-}}
-
-.fx-row-label {{
-    color: {MUTED};
-    font-size: 12px;
-}}
-
-.fx-row-value {{
-    color: {TEXT};
-    font-size: 13px;
-    font-weight: 700;
-    text-align: right;
-}}
-
-.fx-note {{
-    background: {'#172338' if is_dark else '#eaf2ff'};
-    color: {TEXT};
-    border-left: 3px solid {BLUE};
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-    margin: 8px 0 12px;
-}}
-
-.fx-good {{
-    color: #16a34a;
-}}
-
-.fx-bad {{
-    color: #dc2626;
-}}
-
-.fx-warning {{
-    color: #d97706;
-}}
-
-.fx-pill {{
-    background: {'#243247' if is_dark else '#eef2f7'};
-    color: {TEXT};
-    padding: 5px 9px;
-    border-radius: 8px;
-    font-size: 11px;
-    font-weight: 700;
-}}
-
-.fx-trade-list {{
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-}}
-
-.fx-trade-item {{
-    background: {CARD};
-    border: 1px solid {BORDER};
-    border-radius: 12px;
-    padding: 12px;
-    min-width: 0;
-}}
-
-.fx-trade-item-label {{
-    font-size: 11px;
-    color: {MUTED};
-    margin-bottom: 6px;
-}}
-
-.fx-trade-item-value {{
-    font-size: 17px;
-    font-weight: 800;
-    color: {TEXT};
-    overflow-wrap: anywhere;
-}}
-
-@media (max-width: 900px) {{
-
-    .block-container {{
-        padding-left: 1rem;
-        padding-right: 1rem;
-        padding-top: 0.8rem;
-    }}
-
-    .fx-title {{
-        font-size: 23px;
-    }}
-
-    .fx-signal-main {{
-        font-size: 32px;
-    }}
-
-    .fx-balance-value {{
-        font-size: 30px;
-    }}
-
-    .fx-value {{
-        font-size: 24px;
-    }}
-
-    .fx-trade-list {{
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }}
-
-}}
-
-@media (max-width: 600px) {{
-
-    .block-container {{
-        padding-left: 0.65rem;
-        padding-right: 0.65rem;
-        padding-top: 0.5rem;
-    }}
-
-    .fx-title {{
-        font-size: 21px;
-    }}
-
-    .fx-subtitle {{
-        font-size: 11px;
-    }}
-
-    .fx-card {{
-        padding: 14px;
-        border-radius: 12px;
-    }}
-
-    .fx-signal {{
-        padding: 16px;
-        border-radius: 12px;
-    }}
-
-    .fx-balance {{
-        padding: 16px;
-        border-radius: 12px;
-    }}
-
-    .fx-signal-main {{
-        font-size: 30px;
-    }}
-
-    .fx-signal-number {{
-        font-size: 21px;
-    }}
-
-    .fx-balance-value {{
-        font-size: 28px;
-    }}
-
-    .fx-section {{
-        font-size: 16px;
-        margin-top: 18px;
-    }}
-
-    .fx-trade-list {{
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-    }}
-
-    .fx-trade-item {{
-        padding: 10px;
-    }}
-
-    .fx-trade-item-value {{
-        font-size: 15px;
-    }}
-
-    div[data-testid="stMetric"] {{
-        padding: 10px;
-    }}
-
-    div[data-testid="stMetricValue"] {{
-        font-size: 22px;
-    }}
-
-    div[data-testid="stHorizontalBlock"] {{
-        gap: 0.5rem;
-    }}
-
-}}
-
-@media (max-width: 380px) {{
-
-    .fx-trade-list {{
-        grid-template-columns: 1fr;
-    }}
-
-    .fx-signal-main {{
-        font-size: 27px;
-    }}
-
-    .fx-row {{
-        align-items: flex-start;
-    }}
-
-}}
-
-</style>
-""",
-    unsafe_allow_html=True
-)
-
-
-# ============================================================
-# AUTO REFRESH
-# ============================================================
-
-try:
-    from streamlit_autorefresh import st_autorefresh
-
-    st_autorefresh(
-        interval=60000,
-        key="fxbot_refresh"
-    )
-
-except Exception:
-    pass
-
-
-# ============================================================
 # CURRENT SIGNAL
 # ============================================================
 
@@ -677,7 +686,6 @@ prob = 0.0
 price = 0.0
 adx = 0.0
 signal = "HOLD"
-source = "NO DATA"
 signal_date = "N/A"
 
 if not today_sig.empty:
@@ -700,51 +708,39 @@ if not today_sig.empty:
         row.get("signal", "HOLD")
     )
 
-    source = safe_text(
-        row.get("source", row.get("model", ""))
-    )
-
     signal_date = safe_text(
         row.get("date", row.get("timestamp", ""))
     )
 
 
 # ============================================================
-# OPEN TRADE
+# OPEN AND COMPLETED TRADES
 # ============================================================
 
 open_trade = None
+latest_trade = None
 
 if not trades.empty and "status" in trades.columns:
 
-    open_rows = trades[
+    statuses = (
         trades["status"]
         .astype(str)
         .str.upper()
-        .eq("OPEN")
+    )
+
+    open_rows = trades[
+        statuses.eq("OPEN")
+    ]
+
+    completed_rows = trades[
+        statuses.isin(["WIN", "LOSS"])
     ]
 
     if not open_rows.empty:
         open_trade = open_rows.iloc[-1]
 
-
-# ============================================================
-# LATEST COMPLETED TRADE
-# ============================================================
-
-latest_trade = None
-
-if not trades.empty and "status" in trades.columns:
-
-    completed = trades[
-        trades["status"]
-        .astype(str)
-        .str.upper()
-        .isin(["WIN", "LOSS"])
-    ]
-
-    if not completed.empty:
-        latest_trade = completed.iloc[-1]
+    if not completed_rows.empty:
+        latest_trade = completed_rows.iloc[-1]
 
 
 # ============================================================
@@ -901,10 +897,16 @@ for pnl in trading_pnls:
         current_count = 1
 
     if result == "WIN":
-        longest_win = max(longest_win, current_count)
+        longest_win = max(
+            longest_win,
+            current_count
+        )
 
     else:
-        longest_loss = max(longest_loss, current_count)
+        longest_loss = max(
+            longest_loss,
+            current_count
+        )
 
     streak = current_count
     streak_type = current_type
@@ -1017,44 +1019,6 @@ if latest_trade is not None and not verification.empty:
 
 
 # ============================================================
-# HEADER
-# ============================================================
-
-header_left, header_right = st.columns([4, 1])
-
-with header_left:
-
-    st.markdown(
-        """
-<div class="fx-header">
-<div>
-<div class="fx-title">📈 CANIC FXBOT</div>
-<div class="fx-subtitle">
-EUR/USD • Paper Trading • Automated Forecasting & Verification
-</div>
-</div>
-</div>
-""",
-        unsafe_allow_html=True
-    )
-
-with header_right:
-
-    st.session_state.dark_mode = st.toggle(
-        "Dark Mode",
-        value=st.session_state.dark_mode,
-        key="fx_dark_toggle"
-    )
-
-
-st.caption(
-    "45/55 probability rule • ADX filter • "
-    "20-hour paper-trade settlement • "
-    "2-pip spread • 60-second dashboard refresh"
-)
-
-
-# ============================================================
 # SECTION 1 - TRADING OVERVIEW
 # ============================================================
 
@@ -1068,10 +1032,6 @@ overview_left, overview_middle, overview_right = st.columns(
     gap="medium"
 )
 
-
-# ============================================================
-# SIGNAL CARD
-# ============================================================
 
 with overview_left:
 
@@ -1134,10 +1094,6 @@ REFERENCE PRICE
     )
 
 
-# ============================================================
-# BALANCE CARD
-# ============================================================
-
 with overview_middle:
 
     st.markdown(
@@ -1174,10 +1130,6 @@ Reset adjustments: {format_signed_money(reset_adjustments)}
         unsafe_allow_html=True
     )
 
-
-# ============================================================
-# OPEN POSITION CARD
-# ============================================================
 
 with overview_right:
 
@@ -1376,10 +1328,6 @@ forecast_col, trade_col = st.columns(
 )
 
 
-# ============================================================
-# DAILY FORECAST RESULT
-# ============================================================
-
 with forecast_col:
 
     if latest_audit is not None:
@@ -1447,7 +1395,6 @@ DAILY FORECAST EVALUATION
 
 <div class="fx-status" style="
     color:{audit_color};
-    background:{'#243247' if is_dark else '#f1f5f9'};
 ">
 {audit_result}
 </div>
@@ -1504,10 +1451,6 @@ It does not determine whether a paper trade won or lost.
     )
 
 
-# ============================================================
-# LATEST SETTLED PAPER TRADE
-# ============================================================
-
 with trade_col:
 
     if latest_trade is not None:
@@ -1556,7 +1499,6 @@ LATEST SETTLED PAPER TRADE
 
 <div class="fx-status" style="
     color:{trade_color};
-    background:{'#243247' if is_dark else '#f1f5f9'};
 ">
 {trade_status}
 </div>
@@ -1757,10 +1699,6 @@ chart_left, chart_right = st.columns(
 )
 
 
-# ============================================================
-# EQUITY CURVE
-# ============================================================
-
 with chart_left:
 
     st.markdown("#### Equity Curve")
@@ -1813,14 +1751,7 @@ with chart_left:
                     "Balance:Q",
                     scale=alt.Scale(zero=False),
                     title="Balance ($)"
-                ),
-                tooltip=[
-                    "Trade",
-                    alt.Tooltip(
-                        "Balance:Q",
-                        format=".2f"
-                    )
-                ]
+                )
             )
             .properties(height=250)
         )
@@ -1836,10 +1767,6 @@ with chart_left:
             equity_df.set_index("Trade")
         )
 
-
-# ============================================================
-# LIVE EUR/USD
-# ============================================================
 
 with chart_right:
 
@@ -1885,17 +1812,7 @@ with chart_right:
                         "Close:Q",
                         scale=alt.Scale(zero=False),
                         title="EUR/USD"
-                    ),
-                    tooltip=[
-                        alt.Tooltip(
-                            "timestamp:T",
-                            title="Time"
-                        ),
-                        alt.Tooltip(
-                            "Close:Q",
-                            format=".5f"
-                        )
-                    ]
+                    )
                 )
                 .properties(height=250)
             )
@@ -2024,14 +1941,7 @@ with st.expander(
                             "prob_up:Q",
                             scale=alt.Scale(zero=False),
                             title="Probability UP (%)"
-                        ),
-                        tooltip=[
-                            "Signal",
-                            alt.Tooltip(
-                                "prob_up:Q",
-                                format=".1f"
-                            )
-                        ]
+                        )
                     )
                     .properties(height=230)
                 )
@@ -2102,7 +2012,7 @@ with st.expander(
 
 
 # ============================================================
-# SECTION 6 - TRADE HISTORY
+# SECTION 6 - RESPONSIVE TRADE HISTORY
 # ============================================================
 
 st.markdown(
@@ -2113,6 +2023,10 @@ st.markdown(
 if not trades.empty:
 
     recent = trades.tail(10).iloc[::-1].copy()
+
+    # --------------------------------------------------------
+    # DESKTOP TABLE
+    # --------------------------------------------------------
 
     summary_columns = [
         "timestamp",
@@ -2140,11 +2054,107 @@ if not trades.empty:
             .apply(format_timestamp)
         )
 
+    st.markdown(
+        '<div class="fx-desktop-history">',
+        unsafe_allow_html=True
+    )
+
     st.dataframe(
         summary,
         use_container_width=True,
         hide_index=True
     )
+
+    st.markdown(
+        "</div>",
+        unsafe_allow_html=True
+    )
+
+    # --------------------------------------------------------
+    # MOBILE TRADE CARDS
+    # --------------------------------------------------------
+
+    mobile_cards = []
+
+    for _, row in recent.iterrows():
+
+        direction = normalize_status(
+            row.get("signal")
+        )
+
+        status = normalize_status(
+            row.get("status")
+        )
+
+        pnl = safe_float(
+            row.get("pnl")
+        )
+
+        probability = normalize_probability(
+            row.get("prob")
+        )
+
+        stake = safe_float(
+            row.get("stake")
+        )
+
+        timestamp = format_timestamp(
+            row.get("timestamp")
+        )
+
+        colour = status_color(status)
+
+        # Escape text inserted into HTML.
+        direction_html = html.escape(direction)
+        status_html = html.escape(status)
+        timestamp_html = html.escape(timestamp)
+
+        mobile_cards.append(
+            f"""
+<div class="fx-trade-card">
+
+<div class="fx-trade-head">
+
+<div class="fx-trade-direction">
+{direction_html}
+<span style="
+    font-size:12px;
+    color:{colour};
+">
+{status_html}
+</span>
+</div>
+
+<div class="fx-trade-pnl" style="color:{colour};">
+{format_signed_money(pnl)}
+</div>
+
+</div>
+
+<div class="fx-trade-meta">
+
+<span>{timestamp_html}</span>
+
+<span>Confidence: {probability:.1f}%</span>
+
+<span>Stake: ${stake:.2f}</span>
+
+</div>
+
+</div>
+"""
+        )
+
+    st.markdown(
+        '<div class="fx-mobile-history">'
+        + "".join(mobile_cards)
+        + "</div>",
+        unsafe_allow_html=True
+    )
+
+    # --------------------------------------------------------
+    # TECHNICAL HISTORY
+    # --------------------------------------------------------
 
     with st.expander(
         "Full Technical Trade History",
@@ -2162,38 +2172,22 @@ if not trades.empty:
         expanded=False
     ):
 
-        trade_options = []
-
-        for index, row in trades.iterrows():
-
-            label = (
-                f"Trade row {index + 1} | "
-                f"{safe_text(row.get('timestamp'))} | "
-                f"{normalize_status(row.get('signal'))} | "
-                f"{normalize_status(row.get('status'))}"
-            )
-
-            trade_options.append(
-                (index, label)
-            )
+        options = list(
+            range(len(trades))
+        )
 
         selected = st.selectbox(
             "Select trade",
-            options=[
-                item[0]
-                for item in trade_options
-            ],
-            format_func=lambda index: next(
-                (
-                    label
-                    for idx, label in trade_options
-                    if idx == index
-                ),
-                str(index)
+            options=options,
+            format_func=lambda i: (
+                f"Row {i + 1} | "
+                f"{safe_text(trades.iloc[i].get('timestamp'))} | "
+                f"{normalize_status(trades.iloc[i].get('signal'))} | "
+                f"{normalize_status(trades.iloc[i].get('status'))}"
             )
         )
 
-        selected_trade = trades.loc[selected]
+        selected_trade = trades.iloc[selected]
 
         details = pd.DataFrame({
             "Field": selected_trade.index,
