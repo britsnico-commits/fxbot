@@ -1,13 +1,25 @@
 # ============================================================
-# CANIC FXBOT - RESPONSIVE DASHBOARD
-# FINAL UI REVISION
+# CANIC FXBOT - RESPONSIVE TRADING DASHBOARD
+# FINAL VERSION - DYNAMIC FORECAST & TRADE EXPLANATIONS
 # ============================================================
 #
-# Desktop browser
-# Mobile browser
-# Mobile Streamlit app view
+# FEATURES
+# --------
+# - Desktop and mobile responsive layout
+# - Single-toggle dark mode
+# - Colour-coded performance statistics
+# - Separate forecast and paper-trade results
+# - Dynamic explanations using recorded results
+# - Independent settlement verification
+# - Responsive trade history
+# - Equity and EUR/USD charts
+# - Additional analytics
+# - Full technical trade records
 #
-# Dashboard only - no trading operations.
+# READ-ONLY DASHBOARD
+# -------------------
+# Does not open, settle or modify trades.
+# Does not change predictions or verification records.
 #
 # ============================================================
 
@@ -59,7 +71,7 @@ is_dark = st.session_state.fx_dark_mode
 
 
 # ============================================================
-# COLOURS
+# THEME
 # ============================================================
 
 BG = "#0b1220" if is_dark else "#f3f6fb"
@@ -293,6 +305,30 @@ st.markdown(
     margin-bottom: 12px;
 }}
 
+.fx-dynamic-note {{
+    background: {'#172338' if is_dark else '#f8fafc'};
+    color: {TEXT};
+    border: 1px solid {BORDER};
+    border-left: 4px solid {BLUE};
+    padding: 13px 15px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+    margin-bottom: 12px;
+}}
+
+.fx-comparison-note {{
+    background: {'#172338' if is_dark else '#eef2ff'};
+    color: {TEXT};
+    border: 1px solid {BORDER};
+    border-left: 4px solid {PURPLE};
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 5px 0 16px;
+}}
+
 .fx-stat {{
     background: {CARD};
     border: 1px solid {BORDER};
@@ -492,10 +528,6 @@ st.markdown(
 
     .fx-trade-card {{
         padding: 11px;
-    }}
-
-    .fx-trade-meta {{
-        font-size: 11px;
     }}
 
     .fx-row {{
@@ -1112,6 +1144,285 @@ if latest_trade is not None and not verification.empty:
 
 
 # ============================================================
+# DYNAMIC EXPLANATION HELPERS
+# ============================================================
+
+def readable_date(value):
+
+    timestamp = parse_timestamp(value)
+
+    if timestamp is None:
+        return safe_text(value)
+
+    return timestamp.strftime("%d %B %Y")
+
+
+def build_forecast_explanation(audit_row):
+
+    if audit_row is None:
+        return (
+            "No completed daily forecast is available "
+            "for evaluation."
+        )
+
+    predicted = normalize_status(
+        audit_row.get("predicted")
+    )
+
+    actual = normalize_status(
+        audit_row.get("actual")
+    )
+
+    correct = (
+        safe_text(
+            audit_row.get("correct"),
+            "False"
+        ).lower() == "true"
+    )
+
+    prediction_date = readable_date(
+        audit_row.get(
+            "prediction_date",
+            audit_row.get("date")
+        )
+    )
+
+    outcome_date = readable_date(
+        audit_row.get(
+            "outcome_date",
+            audit_row.get("date")
+        )
+    )
+
+    movement = safe_float(
+        audit_row.get("move_pct")
+    )
+
+    if predicted == "BUY":
+        prediction_text = "EUR/USD would rise"
+
+    elif predicted == "SELL":
+        prediction_text = "EUR/USD would fall"
+
+    else:
+        prediction_text = (
+            "EUR/USD would remain within "
+            "the configured HOLD threshold"
+        )
+
+    if movement > 0:
+        movement_text = (
+            f"rose by {abs(movement):.3f}%"
+        )
+
+    elif movement < 0:
+        movement_text = (
+            f"fell by {abs(movement):.3f}%"
+        )
+
+    else:
+        movement_text = "remained unchanged"
+
+    result_text = (
+        "correct"
+        if correct
+        else "incorrect"
+    )
+
+    if predicted == "HOLD":
+
+        return (
+            f"FXBOT predicted that EUR/USD would remain "
+            f"within its configured HOLD threshold "
+            f"between the completed daily candles of "
+            f"{prediction_date} and {outcome_date}. "
+            f"The recorded price {movement_text}. "
+            f"Under the 0.20% HOLD threshold, "
+            f"the forecast was {result_text}."
+        )
+
+    return (
+        f"FXBOT predicted {prediction_text} between "
+        f"the completed daily candles of "
+        f"{prediction_date} and {outcome_date}. "
+        f"The recorded price instead {movement_text}. "
+        f"The daily directional forecast was "
+        f"{result_text}."
+        if not correct
+        else
+        f"FXBOT predicted {prediction_text} between "
+        f"the completed daily candles of "
+        f"{prediction_date} and {outcome_date}. "
+        f"The recorded price {movement_text}. "
+        f"The daily directional forecast was correct."
+    )
+
+
+def build_trade_explanation(trade_row):
+
+    if trade_row is None:
+        return (
+            "No completed paper trade is available."
+        )
+
+    direction = normalize_status(
+        trade_row.get("signal")
+    )
+
+    status = normalize_status(
+        trade_row.get("status")
+    )
+
+    entry = safe_float(
+        trade_row.get("price"),
+        None
+    )
+
+    settlement = safe_float(
+        trade_row.get("settle_price"),
+        None
+    )
+
+    pnl = safe_float(
+        trade_row.get("pnl")
+    )
+
+    opened = readable_date(
+        trade_row.get("timestamp")
+    )
+
+    if entry is None or settlement is None:
+
+        return (
+            f"FXBOT recorded a {direction} paper trade "
+            f"opened on {opened}. "
+            f"The recorded result was {status}, "
+            f"with PnL of {format_signed_money(pnl)}. "
+            f"Complete entry and settlement prices "
+            f"are unavailable for a price comparison."
+        )
+
+    if direction == "BUY":
+
+        price_difference = (
+            settlement - entry
+        )
+
+        favourable = price_difference > 0
+
+    elif direction == "SELL":
+
+        price_difference = (
+            entry - settlement
+        )
+
+        favourable = price_difference > 0
+
+    else:
+
+        price_difference = 0
+        favourable = False
+
+    movement_pips = (
+        price_difference * 10000
+    )
+
+    if favourable:
+
+        movement_text = (
+            f"moved favourably by "
+            f"{abs(movement_pips):.1f} pips"
+        )
+
+    elif movement_pips < 0:
+
+        movement_text = (
+            f"moved against the position by "
+            f"{abs(movement_pips):.1f} pips"
+        )
+
+    else:
+
+        movement_text = (
+            "finished at the adjusted entry price"
+        )
+
+    return (
+        f"FXBOT opened a {direction} paper trade "
+        f"on {opened} at {entry:.5f}, including "
+        f"the configured spread. "
+        f"The recorded settlement price was "
+        f"{settlement:.5f}. "
+        f"The price {movement_text}. "
+        f"The recorded trade result was {status}, "
+        f"with PnL of {format_signed_money(pnl)}."
+    )
+
+
+def build_comparison_explanation(
+    audit_row,
+    trade_row
+):
+
+    if audit_row is None or trade_row is None:
+
+        return (
+            "Daily forecast evaluations and paper-trade "
+            "results use different measurement periods."
+        )
+
+    audit_correct = (
+        safe_text(
+            audit_row.get("correct"),
+            "False"
+        ).lower() == "true"
+    )
+
+    trade_status = normalize_status(
+        trade_row.get("status")
+    )
+
+    if not audit_correct and trade_status == "WIN":
+
+        return (
+            "The daily forecast was WRONG, but the "
+            "paper trade WON. This is possible because "
+            "the forecast compares completed daily "
+            "closing prices, while the paper trade "
+            "uses its own entry price and 20-hour "
+            "settlement period. The two results "
+            "measure different market movements."
+        )
+
+    if audit_correct and trade_status == "LOSS":
+
+        return (
+            "The daily forecast was CORRECT, but the "
+            "paper trade LOST. A correct daily direction "
+            "does not guarantee a profitable trade. "
+            "The trade uses a different entry time, "
+            "20-hour holding period and spread."
+        )
+
+    if audit_correct and trade_status == "WIN":
+
+        return (
+            "The daily forecast was CORRECT and the "
+            "latest settled paper trade WON. "
+            "These are two separate successful results, "
+            "measured over different periods."
+        )
+
+    return (
+        "The daily forecast and the latest settled "
+        "paper trade are evaluated independently. "
+        "The forecast measures completed daily "
+        "closing-price direction, while the trade "
+        "measures its separate 20-hour settlement."
+    )
+
+
+# ============================================================
 # TRADING OVERVIEW
 # ============================================================
 
@@ -1523,22 +1834,28 @@ DAILY FORECAST EVALUATION
             unsafe_allow_html=True
         )
 
+        forecast_explanation = (
+            build_forecast_explanation(latest_audit)
+        )
+
+        st.markdown(
+            f"""
+<div class="fx-dynamic-note">
+
+<b>What happened to the forecast?</b><br>
+
+{escape(forecast_explanation)}
+
+</div>
+""",
+            unsafe_allow_html=True
+        )
+
     else:
 
         st.info(
             "No completed daily forecast evaluation."
         )
-
-    st.markdown(
-        """
-<div class="fx-note">
-<b>Daily forecast accuracy</b><br>
-Measures direction between completed daily closing prices.
-It does not determine whether a paper trade won or lost.
-</div>
-""",
-        unsafe_allow_html=True
-    )
 
 
 with trade_col:
@@ -1633,23 +1950,57 @@ LATEST SETTLED PAPER TRADE
             unsafe_allow_html=True
         )
 
+        trade_explanation = (
+            build_trade_explanation(latest_trade)
+        )
+
+        st.markdown(
+            f"""
+<div class="fx-dynamic-note" style="
+    border-left-color:{trade_color};
+">
+
+<b>What happened to the trade?</b><br>
+
+{escape(trade_explanation)}
+
+</div>
+""",
+            unsafe_allow_html=True
+        )
+
     else:
 
         st.info(
             "No settled paper trades available."
         )
 
-    st.markdown(
-        """
-<div class="fx-note">
-<b>Paper-trade performance</b><br>
-Measures the actual position outcome after the
-20-hour holding period, including spread.
-This is separate from daily forecast accuracy.
+
+# ============================================================
+# WHY RESULTS CAN DIFFER
+# ============================================================
+
+comparison_explanation = (
+    build_comparison_explanation(
+        latest_audit,
+        latest_trade
+    )
+)
+
+st.markdown(
+    f"""
+<div class="fx-comparison-note">
+
+<b>Why can forecast accuracy and trading results differ?</b>
+
+<br><br>
+
+{escape(comparison_explanation)}
+
 </div>
 """,
-        unsafe_allow_html=True
-    )
+    unsafe_allow_html=True
+)
 
 
 # ============================================================
@@ -2112,11 +2463,6 @@ if not trades.empty:
 
     recent = trades.tail(10).iloc[::-1].copy()
 
-    # --------------------------------------------------------
-    # BUILD DESKTOP TABLE AND MOBILE CARDS
-    # AS ONE RESPONSIVE HTML COMPONENT
-    # --------------------------------------------------------
-
     table_rows = []
     mobile_cards = []
 
@@ -2153,7 +2499,6 @@ if not trades.empty:
 
         colour = status_color(status)
 
-        # Desktop row
         table_rows.append(
             f"""
 <tr>
@@ -2171,7 +2516,6 @@ if not trades.empty:
 """
         )
 
-        # Mobile card
         mobile_cards.append(
             f"""
 <div class="fx-trade-card">
@@ -2256,10 +2600,6 @@ if not trades.empty:
         history_html,
         unsafe_allow_html=True
     )
-
-    # --------------------------------------------------------
-    # TECHNICAL HISTORY
-    # --------------------------------------------------------
 
     with st.expander(
         "Full Technical Trade History",
