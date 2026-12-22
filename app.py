@@ -1,26 +1,6 @@
 # ============================================================
 # CANIC FXBOT - RESPONSIVE TRADING DASHBOARD
-# FINAL VERSION - DYNAMIC FORECAST & TRADE EXPLANATIONS
-# ============================================================
-#
-# FEATURES
-# --------
-# - Desktop and mobile responsive layout
-# - Single-toggle dark mode
-# - Colour-coded performance statistics
-# - Separate forecast and paper-trade results
-# - Dynamic explanations using recorded results
-# - Independent settlement verification
-# - Responsive trade history
-# - Equity and EUR/USD charts
-# - Additional analytics
-# - Full technical trade records
-#
-# READ-ONLY DASHBOARD
-# -------------------
-# Does not open, settle or modify trades.
-# Does not change predictions or verification records.
-#
+# COMPACT EXPLANATIONS + TOOLBAR VISIBILITY UPDATE
 # ============================================================
 
 import os
@@ -62,10 +42,7 @@ if "fx_dark_mode" not in st.session_state:
 header_left, header_right = st.columns([4, 1])
 
 with header_right:
-    st.toggle(
-        "Dark Mode",
-        key="fx_dark_mode"
-    )
+    st.toggle("Dark Mode", key="fx_dark_mode")
 
 is_dark = st.session_state.fx_dark_mode
 
@@ -114,6 +91,8 @@ st.markdown(
     f"""
 <style>
 
+/* Application theme */
+
 .stApp,
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"] {{
@@ -122,7 +101,7 @@ st.markdown(
 }}
 
 [data-testid="stHeader"] {{
-    background: transparent;
+    background: transparent !important;
 }}
 
 .block-container {{
@@ -166,6 +145,17 @@ st.markdown(
     gap: 0.8rem;
 }}
 
+/* Attempt to hide standard Streamlit toolbar controls.
+   Cloud-hosted Fork/GitHub controls may remain visible. */
+
+#MainMenu,
+[data-testid="stToolbar"],
+[data-testid="stAppDeployButton"] {{
+    display: none !important;
+}}
+
+/* Header */
+
 .fx-title {{
     font-size: 28px;
     font-weight: 850;
@@ -182,8 +172,10 @@ st.markdown(
     font-size: 19px;
     font-weight: 800;
     color: {TEXT};
-    margin: 22px 0 12px;
+    margin: 20px 0 10px;
 }}
+
+/* General cards */
 
 .fx-card {{
     background: {CARD};
@@ -191,7 +183,7 @@ st.markdown(
     border: 1px solid {BORDER};
     border-radius: 16px;
     padding: 17px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     min-width: 0;
     overflow-wrap: anywhere;
 }}
@@ -245,12 +237,10 @@ st.markdown(
     min-width: 0;
 }}
 
+/* Signal and balance */
+
 .fx-signal {{
-    background: linear-gradient(
-        135deg,
-        #f59e0b,
-        #b45309
-    );
+    background: linear-gradient(135deg, #f59e0b, #b45309);
     color: white;
     border-radius: 16px;
     padding: 19px;
@@ -277,11 +267,7 @@ st.markdown(
 }}
 
 .fx-balance {{
-    background: linear-gradient(
-        135deg,
-        #111827,
-        #1e293b
-    );
+    background: linear-gradient(135deg, #111827, #1e293b);
     color: white;
     border-radius: 16px;
     padding: 19px;
@@ -294,27 +280,25 @@ st.markdown(
     margin: 9px 0;
 }}
 
-.fx-note {{
-    background: {'#172338' if is_dark else '#eaf2ff'};
-    color: {TEXT};
-    border-left: 3px solid {BLUE};
-    padding: 11px 13px;
-    border-radius: 9px;
-    font-size: 12px;
-    line-height: 1.6;
-    margin-bottom: 12px;
-}}
+/* Compact explanations */
 
 .fx-dynamic-note {{
     background: {'#172338' if is_dark else '#f8fafc'};
     color: {TEXT};
     border: 1px solid {BORDER};
     border-left: 4px solid {BLUE};
-    padding: 13px 15px;
+    padding: 10px 13px;
     border-radius: 10px;
     font-size: 12px;
-    line-height: 1.7;
-    margin-bottom: 12px;
+    line-height: 1.5;
+    margin: 3px 0 9px;
+    min-height: 0;
+    height: auto;
+}}
+
+.fx-dynamic-note b {{
+    display: block;
+    margin-bottom: 4px;
 }}
 
 .fx-comparison-note {{
@@ -322,12 +306,21 @@ st.markdown(
     color: {TEXT};
     border: 1px solid {BORDER};
     border-left: 4px solid {PURPLE};
-    padding: 14px 16px;
+    padding: 11px 14px;
     border-radius: 10px;
-    font-size: 13px;
-    line-height: 1.7;
-    margin: 5px 0 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 4px 0 12px;
+    min-height: 0;
+    height: auto;
 }}
+
+.fx-comparison-note b {{
+    display: block;
+    margin-bottom: 4px;
+}}
+
+/* Performance statistics */
 
 .fx-stat {{
     background: {CARD};
@@ -365,6 +358,8 @@ st.markdown(
     border-radius: 999px;
     background: {'#243247' if is_dark else '#f1f5f9'};
 }}
+
+/* Responsive trade history */
 
 .fx-history {{
     width: 100%;
@@ -477,7 +472,6 @@ st.markdown(
     .fx-title {{
         font-size: 23px;
     }}
-
 }}
 
 @media (max-width: 600px) {{
@@ -494,7 +488,7 @@ st.markdown(
 
     .fx-section {{
         font-size: 16px;
-        margin-top: 18px;
+        margin-top: 16px;
     }}
 
     .fx-card {{
@@ -538,6 +532,11 @@ st.markdown(
         font-size: 12px;
     }}
 
+    .fx-dynamic-note,
+    .fx-comparison-note {{
+        padding: 9px 11px;
+        line-height: 1.45;
+    }}
 }}
 
 @media (max-width: 380px) {{
@@ -553,7 +552,6 @@ st.markdown(
     .fx-signal-main {{
         font-size: 27px;
     }}
-
 }}
 
 </style>
@@ -567,7 +565,6 @@ st.markdown(
 # ============================================================
 
 with header_left:
-
     st.markdown(
         """
 <div class="fx-title">📈 CANIC FXBOT</div>
@@ -592,11 +589,7 @@ st.caption(
 try:
     from streamlit_autorefresh import st_autorefresh
 
-    st_autorefresh(
-        interval=60000,
-        key="fxbot_refresh"
-    )
-
+    st_autorefresh(interval=60000, key="fxbot_refresh")
 except Exception:
     pass
 
@@ -606,32 +599,25 @@ except Exception:
 # ============================================================
 
 def load_csv(path):
-
     try:
         if os.path.exists(path):
             return pd.read_csv(path)
     except Exception:
         pass
-
     return pd.DataFrame()
 
 
 def safe_float(value, default=0.0):
-
     try:
         number = float(value)
-
         if math.isfinite(number):
             return number
-
     except (ValueError, TypeError):
         pass
-
     return default
 
 
 def safe_text(value, default="N/A"):
-
     try:
         if pd.isna(value):
             return default
@@ -650,35 +636,23 @@ def safe_text(value, default="N/A"):
 
 
 def normalize_probability(value):
-
     value = safe_float(value)
-
     if 0 < value <= 1:
         value *= 100
-
     return value
 
 
 def parse_timestamp(value):
-
     try:
-        result = pd.to_datetime(
-            value,
-            utc=True,
-            errors="coerce"
-        )
-
+        result = pd.to_datetime(value, utc=True, errors="coerce")
         if pd.isna(result):
             return None
-
         return result
-
     except Exception:
         return None
 
 
 def format_timestamp(value, mobile=False):
-
     timestamp = parse_timestamp(value)
 
     if timestamp is None:
@@ -687,9 +661,7 @@ def format_timestamp(value, mobile=False):
     if mobile:
         return timestamp.strftime("%d %b, %H:%M")
 
-    return timestamp.strftime(
-        "%d %b %Y, %H:%M UTC"
-    )
+    return timestamp.strftime("%d %b %Y, %H:%M UTC")
 
 
 def normalize_status(value):
@@ -697,7 +669,6 @@ def normalize_status(value):
 
 
 def status_color(status):
-
     status = normalize_status(status)
 
     if status in ["WIN", "VERIFIED", "CORRECT"]:
@@ -721,7 +692,6 @@ def escape(value):
 
 
 def get_live_chart(live_prices_df):
-
     try:
         data = yf.download(
             "EURUSD=X",
@@ -733,13 +703,11 @@ def get_live_chart(live_prices_df):
         )
 
         if data is not None and len(data) > 10:
-
             if isinstance(data.columns, pd.MultiIndex):
                 data.columns = data.columns.get_level_values(0)
 
             if "Close" in data.columns:
                 return data[["Close"]].copy()
-
     except Exception:
         pass
 
@@ -749,42 +717,28 @@ def get_live_chart(live_prices_df):
             and "timestamp" in live_prices_df.columns
             and "price" in live_prices_df.columns
         ):
-
             data = live_prices_df.copy()
 
             data["timestamp"] = pd.to_datetime(
-                data["timestamp"],
-                utc=True,
-                errors="coerce"
+                data["timestamp"], utc=True, errors="coerce"
             )
 
             data["price"] = pd.to_numeric(
-                data["price"],
-                errors="coerce"
+                data["price"], errors="coerce"
             )
 
-            data = data.dropna(
-                subset=["timestamp", "price"]
-            )
-
+            data = data.dropna(subset=["timestamp", "price"])
             data = data.sort_values("timestamp")
 
             if not data.empty:
-
                 latest_time = data["timestamp"].max()
-
                 cutoff = latest_time - pd.Timedelta(hours=24)
-
-                data = data[
-                    data["timestamp"] >= cutoff
-                ]
-
+                data = data[data["timestamp"] >= cutoff]
                 data = data.set_index("timestamp")
 
                 return data[["price"]].rename(
                     columns={"price": "Close"}
                 )
-
     except Exception:
         pass
 
@@ -814,25 +768,15 @@ signal = "HOLD"
 signal_date = "N/A"
 
 if not today_sig.empty:
-
     row = today_sig.iloc[-1]
 
     prob = normalize_probability(
         row.get("prob_up", row.get("prob", 0))
     )
 
-    price = safe_float(
-        row.get("price", 0)
-    )
-
-    adx = safe_float(
-        row.get("adx", 0)
-    )
-
-    signal = normalize_status(
-        row.get("signal", "HOLD")
-    )
-
+    price = safe_float(row.get("price", 0))
+    adx = safe_float(row.get("adx", 0))
+    signal = normalize_status(row.get("signal", "HOLD"))
     signal_date = safe_text(
         row.get("date", row.get("timestamp", ""))
     )
@@ -846,20 +790,10 @@ open_trade = None
 latest_trade = None
 
 if not trades.empty and "status" in trades.columns:
+    statuses = trades["status"].astype(str).str.upper()
 
-    statuses = (
-        trades["status"]
-        .astype(str)
-        .str.upper()
-    )
-
-    open_rows = trades[
-        statuses.eq("OPEN")
-    ]
-
-    completed_rows = trades[
-        statuses.isin(["WIN", "LOSS"])
-    ]
+    open_rows = trades[statuses.eq("OPEN")]
+    completed_rows = trades[statuses.isin(["WIN", "LOSS"])]
 
     if not open_rows.empty:
         open_trade = open_rows.iloc[-1]
@@ -875,7 +809,6 @@ if not trades.empty and "status" in trades.columns:
 current_live_price = None
 
 if not live_prices.empty and "price" in live_prices.columns:
-
     current_live_price = safe_float(
         live_prices.iloc[-1].get("price"),
         None
@@ -899,16 +832,9 @@ closed = 0
 trading_pnls = []
 
 if not trades.empty:
-
     for _, row in trades.iterrows():
-
-        status = normalize_status(
-            row.get("status")
-        )
-
-        pnl = safe_float(
-            row.get("pnl", 0)
-        )
+        status = normalize_status(row.get("status"))
+        pnl = safe_float(row.get("pnl", 0))
 
         if status == "RESET":
             reset_adjustments += pnl
@@ -917,51 +843,29 @@ if not trades.empty:
         if status == "VOID":
             continue
 
-        if status not in [
-            "WIN",
-            "LOSS",
-            "CLOSED",
-            "SETTLED"
-        ]:
+        if status not in ["WIN", "LOSS", "CLOSED", "SETTLED"]:
             continue
 
         trading_pnls.append(pnl)
-
         total_pnl += pnl
         closed += 1
 
         if pnl > 0:
             wins += 1
-
         elif pnl < 0:
             losses += 1
 
-balance = (
-    START_BALANCE
-    + total_pnl
-    + reset_adjustments
-)
+balance = START_BALANCE + total_pnl + reset_adjustments
 
-win_rate = (
-    wins / closed * 100
-    if closed
-    else 0.0
-)
+win_rate = wins / closed * 100 if closed else 0.0
 
-gross_profit = sum(
-    p for p in trading_pnls if p > 0
-)
-
-gross_loss = abs(
-    sum(p for p in trading_pnls if p < 0)
-)
+gross_profit = sum(p for p in trading_pnls if p > 0)
+gross_loss = abs(sum(p for p in trading_pnls if p < 0))
 
 if gross_loss > 0:
     profit_factor = gross_profit / gross_loss
-
 elif gross_profit > 0:
     profit_factor = float("inf")
-
 else:
     profit_factor = 0.0
 
@@ -979,13 +883,8 @@ peak = equity[0]
 max_drawdown = 0.0
 
 for value in equity:
-
     peak = max(peak, value)
-
-    max_drawdown = max(
-        max_drawdown,
-        peak - value
-    )
+    max_drawdown = max(max_drawdown, peak - value)
 
 
 # ============================================================
@@ -1002,13 +901,10 @@ current_type = None
 current_count = 0
 
 for pnl in trading_pnls:
-
     if pnl > 0:
         result = "WIN"
-
     elif pnl < 0:
         result = "LOSS"
-
     else:
         current_type = None
         current_count = 0
@@ -1016,22 +912,14 @@ for pnl in trading_pnls:
 
     if result == current_type:
         current_count += 1
-
     else:
         current_type = result
         current_count = 1
 
     if result == "WIN":
-        longest_win = max(
-            longest_win,
-            current_count
-        )
-
+        longest_win = max(longest_win, current_count)
     else:
-        longest_loss = max(
-            longest_loss,
-            current_count
-        )
+        longest_loss = max(longest_loss, current_count)
 
     streak = current_count
     streak_type = current_type
@@ -1043,37 +931,26 @@ for pnl in trading_pnls:
 
 pred_total = len(audit_log)
 pred_correct = 0
-
 conf_total = 0
 conf_correct = 0
-
 latest_audit = None
 
 if not audit_log.empty:
+    correct_values = pd.Series(False, index=audit_log.index)
 
     if "correct" in audit_log.columns:
-
         correct_values = (
             audit_log["correct"]
             .astype(str)
             .str.lower()
             .eq("true")
         )
+        pred_correct = int(correct_values.sum())
 
-        pred_correct = int(
-            correct_values.sum()
-        )
-
-    if (
-        "prob_up" in audit_log.columns
-        and "correct" in audit_log.columns
-    ):
-
+    if "prob_up" in audit_log.columns:
         probabilities = pd.to_numeric(
-            audit_log["prob_up"],
-            errors="coerce"
+            audit_log["prob_up"], errors="coerce"
         )
-
         probabilities = probabilities.where(
             probabilities > 1,
             probabilities * 100
@@ -1084,26 +961,17 @@ if not audit_log.empty:
             | (probabilities < 45)
         )
 
-        conf_total = int(
-            confident_mask.sum()
-        )
-
-        conf_correct = int(
-            correct_values[confident_mask].sum()
-        )
+        conf_total = int(confident_mask.sum())
+        conf_correct = int(correct_values[confident_mask].sum())
 
     latest_audit = audit_log.iloc[-1]
 
 pred_accuracy = (
-    pred_correct / pred_total * 100
-    if pred_total
-    else 0.0
+    pred_correct / pred_total * 100 if pred_total else 0.0
 )
 
 conf_accuracy = (
-    conf_correct / conf_total * 100
-    if conf_total
-    else 0.0
+    conf_correct / conf_total * 100 if conf_total else 0.0
 )
 
 
@@ -1115,68 +983,45 @@ verification_status = "PENDING"
 verification_row = None
 
 if latest_trade is not None and not verification.empty:
-
     if (
         "timestamp" in verification.columns
         and "verification_status" in verification.columns
     ):
-
-        trade_key = safe_text(
-            latest_trade.get("timestamp")
-        )
+        trade_key = safe_text(latest_trade.get("timestamp"))
 
         matches = verification[
-            verification["timestamp"]
-            .astype(str)
-            == trade_key
+            verification["timestamp"].astype(str) == trade_key
         ]
 
         if not matches.empty:
-
             verification_row = matches.iloc[-1]
-
             verification_status = normalize_status(
                 verification_row.get(
-                    "verification_status",
-                    "PENDING"
+                    "verification_status", "PENDING"
                 )
             )
 
 
 # ============================================================
-# DYNAMIC EXPLANATION HELPERS
+# DYNAMIC EXPLANATIONS
 # ============================================================
 
 def readable_date(value):
-
     timestamp = parse_timestamp(value)
-
     if timestamp is None:
         return safe_text(value)
-
     return timestamp.strftime("%d %B %Y")
 
 
 def build_forecast_explanation(audit_row):
-
     if audit_row is None:
-        return (
-            "No completed daily forecast is available "
-            "for evaluation."
-        )
+        return "No completed daily forecast is available."
 
-    predicted = normalize_status(
-        audit_row.get("predicted")
-    )
-
-    actual = normalize_status(
-        audit_row.get("actual")
-    )
+    predicted = normalize_status(audit_row.get("predicted"))
 
     correct = (
         safe_text(
-            audit_row.get("correct"),
-            "False"
+            audit_row.get("correct"), "False"
         ).lower() == "true"
     )
 
@@ -1194,231 +1039,136 @@ def build_forecast_explanation(audit_row):
         )
     )
 
-    movement = safe_float(
-        audit_row.get("move_pct")
-    )
+    movement = safe_float(audit_row.get("move_pct"))
 
     if predicted == "BUY":
         prediction_text = "EUR/USD would rise"
-
     elif predicted == "SELL":
         prediction_text = "EUR/USD would fall"
-
     else:
         prediction_text = (
-            "EUR/USD would remain within "
-            "the configured HOLD threshold"
+            "EUR/USD would remain within the HOLD threshold"
         )
 
     if movement > 0:
-        movement_text = (
-            f"rose by {abs(movement):.3f}%"
-        )
-
+        movement_text = f"rose by {abs(movement):.3f}%"
     elif movement < 0:
-        movement_text = (
-            f"fell by {abs(movement):.3f}%"
-        )
-
+        movement_text = f"fell by {abs(movement):.3f}%"
     else:
         movement_text = "remained unchanged"
 
-    result_text = (
-        "correct"
-        if correct
-        else "incorrect"
-    )
+    result_text = "correct" if correct else "incorrect"
 
     if predicted == "HOLD":
-
         return (
-            f"FXBOT predicted that EUR/USD would remain "
-            f"within its configured HOLD threshold "
-            f"between the completed daily candles of "
-            f"{prediction_date} and {outcome_date}. "
+            f"FXBOT predicted that EUR/USD would remain within "
+            f"its configured HOLD threshold between the completed "
+            f"daily candles of {prediction_date} and {outcome_date}. "
             f"The recorded price {movement_text}. "
             f"Under the 0.20% HOLD threshold, "
             f"the forecast was {result_text}."
         )
 
     return (
-        f"FXBOT predicted {prediction_text} between "
-        f"the completed daily candles of "
-        f"{prediction_date} and {outcome_date}. "
-        f"The recorded price instead {movement_text}. "
-        f"The daily directional forecast was "
-        f"{result_text}."
-        if not correct
-        else
-        f"FXBOT predicted {prediction_text} between "
-        f"the completed daily candles of "
-        f"{prediction_date} and {outcome_date}. "
+        f"FXBOT predicted {prediction_text} between the completed "
+        f"daily candles of {prediction_date} and {outcome_date}. "
         f"The recorded price {movement_text}. "
-        f"The daily directional forecast was correct."
+        f"The daily directional forecast was {result_text}."
     )
 
 
 def build_trade_explanation(trade_row):
-
     if trade_row is None:
-        return (
-            "No completed paper trade is available."
-        )
+        return "No completed paper trade is available."
 
-    direction = normalize_status(
-        trade_row.get("signal")
-    )
+    direction = normalize_status(trade_row.get("signal"))
+    status = normalize_status(trade_row.get("status"))
 
-    status = normalize_status(
-        trade_row.get("status")
-    )
-
-    entry = safe_float(
-        trade_row.get("price"),
-        None
-    )
-
+    entry = safe_float(trade_row.get("price"), None)
     settlement = safe_float(
-        trade_row.get("settle_price"),
-        None
+        trade_row.get("settle_price"), None
     )
-
-    pnl = safe_float(
-        trade_row.get("pnl")
-    )
-
-    opened = readable_date(
-        trade_row.get("timestamp")
-    )
+    pnl = safe_float(trade_row.get("pnl"))
+    opened = readable_date(trade_row.get("timestamp"))
 
     if entry is None or settlement is None:
-
         return (
-            f"FXBOT recorded a {direction} paper trade "
-            f"opened on {opened}. "
-            f"The recorded result was {status}, "
-            f"with PnL of {format_signed_money(pnl)}. "
-            f"Complete entry and settlement prices "
-            f"are unavailable for a price comparison."
+            f"FXBOT recorded a {direction} paper trade opened "
+            f"on {opened}. The result was {status}, with PnL "
+            f"of {format_signed_money(pnl)}. Complete settlement "
+            f"prices are unavailable."
         )
 
     if direction == "BUY":
-
-        price_difference = (
-            settlement - entry
-        )
-
-        favourable = price_difference > 0
-
+        price_difference = settlement - entry
     elif direction == "SELL":
-
-        price_difference = (
-            entry - settlement
-        )
-
-        favourable = price_difference > 0
-
+        price_difference = entry - settlement
     else:
-
         price_difference = 0
-        favourable = False
 
-    movement_pips = (
-        price_difference * 10000
-    )
+    movement_pips = price_difference * 10000
 
-    if favourable:
-
+    if movement_pips > 0:
         movement_text = (
-            f"moved favourably by "
-            f"{abs(movement_pips):.1f} pips"
+            f"moved favourably by {movement_pips:.1f} pips"
         )
-
     elif movement_pips < 0:
-
         movement_text = (
             f"moved against the position by "
             f"{abs(movement_pips):.1f} pips"
         )
-
     else:
-
-        movement_text = (
-            "finished at the adjusted entry price"
-        )
+        movement_text = "finished at the adjusted entry price"
 
     return (
-        f"FXBOT opened a {direction} paper trade "
-        f"on {opened} at {entry:.5f}, including "
-        f"the configured spread. "
-        f"The recorded settlement price was "
-        f"{settlement:.5f}. "
-        f"The price {movement_text}. "
-        f"The recorded trade result was {status}, "
-        f"with PnL of {format_signed_money(pnl)}."
+        f"FXBOT opened a {direction} paper trade on {opened} "
+        f"at {entry:.5f}, including spread. The recorded "
+        f"settlement price was {settlement:.5f}. "
+        f"The price {movement_text}. The trade result was "
+        f"{status}, with PnL of {format_signed_money(pnl)}."
     )
 
 
-def build_comparison_explanation(
-    audit_row,
-    trade_row
-):
-
+def build_comparison_explanation(audit_row, trade_row):
     if audit_row is None or trade_row is None:
-
         return (
-            "Daily forecast evaluations and paper-trade "
-            "results use different measurement periods."
+            "Daily forecast evaluations and paper-trade results "
+            "use different measurement periods."
         )
 
     audit_correct = (
         safe_text(
-            audit_row.get("correct"),
-            "False"
+            audit_row.get("correct"), "False"
         ).lower() == "true"
     )
 
-    trade_status = normalize_status(
-        trade_row.get("status")
-    )
+    trade_status = normalize_status(trade_row.get("status"))
 
     if not audit_correct and trade_status == "WIN":
-
         return (
-            "The daily forecast was WRONG, but the "
-            "paper trade WON. This is possible because "
-            "the forecast compares completed daily "
-            "closing prices, while the paper trade "
-            "uses its own entry price and 20-hour "
-            "settlement period. The two results "
-            "measure different market movements."
+            "The daily forecast was WRONG, but the paper trade WON. "
+            "The forecast compares completed daily closing prices, "
+            "while the trade uses its own entry price and 20-hour "
+            "settlement period. These measure different movements."
         )
 
     if audit_correct and trade_status == "LOSS":
-
         return (
-            "The daily forecast was CORRECT, but the "
-            "paper trade LOST. A correct daily direction "
-            "does not guarantee a profitable trade. "
-            "The trade uses a different entry time, "
-            "20-hour holding period and spread."
+            "The daily forecast was CORRECT, but the paper trade LOST. "
+            "A correct daily direction does not guarantee a winning "
+            "trade because entry timing, holding period and spread differ."
         )
 
     if audit_correct and trade_status == "WIN":
-
         return (
-            "The daily forecast was CORRECT and the "
-            "latest settled paper trade WON. "
-            "These are two separate successful results, "
-            "measured over different periods."
+            "The daily forecast was CORRECT and the latest settled "
+            "paper trade WON. They are separate results measured "
+            "over different periods."
         )
 
     return (
-        "The daily forecast and the latest settled "
-        "paper trade are evaluated independently. "
-        "The forecast measures completed daily "
-        "closing-price direction, while the trade "
-        "measures its separate 20-hour settlement."
+        "The daily forecast and the latest settled paper trade "
+        "are evaluated independently using different time periods."
     )
 
 
@@ -1436,9 +1186,7 @@ overview_left, overview_middle, overview_right = st.columns(
     gap="medium"
 )
 
-
 with overview_left:
-
     signal_symbol = (
         "🟢" if signal == "BUY"
         else "🔴" if signal == "SELL"
@@ -1448,62 +1196,43 @@ with overview_left:
     st.markdown(
         f"""
 <div class="fx-signal">
-
 <div style="font-size:11px;font-weight:800;">
 LATEST MODEL SIGNAL
 </div>
-
 <div class="fx-signal-main">
 {signal_symbol} {escape(signal)}
 </div>
-
-<div style="font-size:12px;">
-{escape(signal_date)}
-</div>
-
+<div style="font-size:12px;">{escape(signal_date)}</div>
 <div class="fx-signal-details">
-
 <div>
 <div style="font-size:11px;">PROBABILITY UP</div>
 <div class="fx-signal-number">{prob:.1f}%</div>
 </div>
-
 <div>
 <div style="font-size:11px;">ADX</div>
 <div class="fx-signal-number">{adx:.1f}</div>
 </div>
-
 <div>
 <div style="font-size:11px;">REFERENCE PRICE</div>
 <div class="fx-signal-number">{price:.4f}</div>
 </div>
-
 </div>
-
 </div>
 """,
         unsafe_allow_html=True
     )
 
-
 with overview_middle:
-
     st.markdown(
         f"""
 <div class="fx-balance">
-
 <div style="font-size:11px;font-weight:800;">
 PAPER ACCOUNT BALANCE
 </div>
-
-<div class="fx-balance-value">
-${balance:,.2f}
-</div>
-
+<div class="fx-balance-value">${balance:,.2f}</div>
 <div style="font-size:12px;color:#cbd5e1;">
 Starting balance: $100.00
 </div>
-
 <div style="
     margin-top:12px;
     font-size:16px;
@@ -1512,37 +1241,24 @@ Starting balance: $100.00
 ">
 Trading PnL: {format_signed_money(total_pnl)}
 </div>
-
 <div style="font-size:12px;color:#cbd5e1;">
 Reset adjustments: {format_signed_money(reset_adjustments)}
 </div>
-
 </div>
 """,
         unsafe_allow_html=True
     )
 
-
 with overview_right:
-
     if open_trade is not None:
-
-        direction = normalize_status(
-            open_trade.get("signal")
-        )
-
+        direction = normalize_status(open_trade.get("signal"))
         entry_real = safe_float(
             open_trade.get("entry_price_real")
         )
-
-        stake = safe_float(
-            open_trade.get("stake")
-        )
-
+        stake = safe_float(open_trade.get("stake"))
         pip_text = "N/A"
 
         if current_live_price is not None:
-
             if direction == "BUY":
                 pips = (
                     current_live_price - entry_real
@@ -1554,53 +1270,42 @@ with overview_right:
 
             pip_text = f"{pips:+.1f} pips"
 
+        live_display = (
+            f"{current_live_price:.5f}"
+            if current_live_price is not None
+            else "N/A"
+        )
+
         st.markdown(
             f"""
 <div class="fx-card">
-
-<div class="fx-card-title">
-OPEN PAPER POSITION
-</div>
-
-<div class="fx-value">
-{escape(direction)}
-</div>
-
+<div class="fx-card-title">OPEN PAPER POSITION</div>
+<div class="fx-value">{escape(direction)}</div>
 <div class="fx-divider"></div>
-
 <div class="fx-row">
 <span class="fx-row-label">Market entry</span>
 <span class="fx-row-value">{entry_real:.5f}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Current market</span>
-<span class="fx-row-value">
-{f'{current_live_price:.5f}' if current_live_price is not None else 'N/A'}
-</span>
+<span class="fx-row-value">{live_display}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Unrealised movement</span>
 <span class="fx-row-value">{pip_text}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Stake</span>
 <span class="fx-row-value">${stake:.2f}</span>
 </div>
-
 <div class="fx-small" style="margin-top:12px;">
 Final WIN/LOSS is determined at settlement.
 </div>
-
 </div>
 """,
             unsafe_allow_html=True
         )
-
     else:
-
         st.markdown(
             """
 <div class="fx-card">
@@ -1626,7 +1331,6 @@ st.markdown(
 
 
 def stat_card(title, value, detail, colour):
-
     accent = STAT_COLORS[colour]
     background = STAT_BG[colour]
 
@@ -1636,19 +1340,11 @@ def stat_card(title, value, detail, colour):
     background:{background};
     border-left:5px solid {accent};
 ">
-
-<div class="fx-stat-label">
-{escape(title)}
-</div>
-
+<div class="fx-stat-label">{escape(title)}</div>
 <div class="fx-stat-value" style="color:{accent};">
 {escape(value)}
 </div>
-
-<div class="fx-stat-detail">
-{escape(detail)}
-</div>
-
+<div class="fx-stat-detail">{escape(detail)}</div>
 </div>
 """,
         unsafe_allow_html=True
@@ -1681,17 +1377,13 @@ with p3:
         "purple"
     )
 
-
 p4, p5, p6 = st.columns(3)
 
 with p4:
-
     pf_text = (
-        "∞"
-        if math.isinf(profit_factor)
+        "∞" if math.isinf(profit_factor)
         else f"{profit_factor:.2f}"
     )
-
     stat_card(
         "Trading Profit Factor",
         pf_text,
@@ -1725,37 +1417,24 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-forecast_col, trade_col = st.columns(
-    2,
-    gap="medium"
-)
-
+forecast_col, trade_col = st.columns(2, gap="medium")
 
 with forecast_col:
-
     if latest_audit is not None:
-
         audit_correct = (
             safe_text(
-                latest_audit.get("correct"),
-                "False"
+                latest_audit.get("correct"), "False"
             ).lower() == "true"
         )
 
         audit_result = (
-            "CORRECT"
-            if audit_correct
-            else "WRONG"
+            "CORRECT" if audit_correct else "WRONG"
         )
-
-        audit_color = status_color(
-            audit_result
-        )
+        audit_color = status_color(audit_result)
 
         predicted = normalize_status(
             latest_audit.get("predicted")
         )
-
         actual = normalize_status(
             latest_audit.get("actual")
         )
@@ -1777,7 +1456,6 @@ with forecast_col:
         audit_confidence = normalize_probability(
             latest_audit.get("prob_up")
         )
-
         movement = safe_float(
             latest_audit.get("move_pct")
         )
@@ -1785,157 +1463,106 @@ with forecast_col:
         st.markdown(
             f"""
 <div class="fx-card" style="border-top:4px solid {BLUE};">
-
-<div class="fx-card-title">
-DAILY FORECAST EVALUATION
-</div>
-
+<div class="fx-card-title">DAILY FORECAST EVALUATION</div>
 <div class="fx-row">
-
-<div class="fx-value">
-{escape(predicted)}
-</div>
-
+<div class="fx-value">{escape(predicted)}</div>
 <div class="fx-status" style="color:{audit_color};">
 {audit_result}
 </div>
-
 </div>
-
 <div class="fx-divider"></div>
-
 <div class="fx-row">
 <span class="fx-row-label">Actual daily direction</span>
 <span class="fx-row-value">{escape(actual)}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Forecast confidence</span>
 <span class="fx-row-value">{audit_confidence:.1f}%</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Daily movement</span>
 <span class="fx-row-value">{movement:+.3f}%</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Reference candle</span>
 <span class="fx-row-value">{escape(prediction_date)}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Outcome candle</span>
 <span class="fx-row-value">{escape(outcome_date)}</span>
 </div>
-
 </div>
 """,
             unsafe_allow_html=True
         )
 
-        forecast_explanation = (
-            build_forecast_explanation(latest_audit)
+        forecast_explanation = build_forecast_explanation(
+            latest_audit
         )
 
         st.markdown(
-            f"""
-<div class="fx-dynamic-note">
-
-<b>What happened to the forecast?</b><br>
-
-{escape(forecast_explanation)}
-
-</div>
-""",
+            f'<div class="fx-dynamic-note">'
+            f'<b>What happened to the forecast?</b>'
+            f'{escape(forecast_explanation)}'
+            f'</div>',
             unsafe_allow_html=True
         )
-
     else:
-
-        st.info(
-            "No completed daily forecast evaluation."
-        )
-
+        st.info("No completed daily forecast evaluation.")
 
 with trade_col:
-
     if latest_trade is not None:
-
         trade_status = normalize_status(
             latest_trade.get("status")
         )
-
         trade_signal = normalize_status(
             latest_trade.get("signal")
         )
-
         trade_pnl = safe_float(
             latest_trade.get("pnl")
         )
-
         entry_price = safe_float(
             latest_trade.get("price")
         )
-
         settle_price = safe_float(
             latest_trade.get("settle_price")
         )
-
         trade_timestamp = safe_text(
             latest_trade.get("timestamp")
         )
-
-        trade_color = status_color(
-            trade_status
-        )
+        trade_color = status_color(trade_status)
 
         st.markdown(
             f"""
 <div class="fx-card" style="border-top:4px solid {trade_color};">
-
-<div class="fx-card-title">
-LATEST SETTLED PAPER TRADE
-</div>
-
+<div class="fx-card-title">LATEST SETTLED PAPER TRADE</div>
 <div class="fx-row">
-
-<div class="fx-value">
-{escape(trade_signal)}
-</div>
-
+<div class="fx-value">{escape(trade_signal)}</div>
 <div class="fx-status" style="color:{trade_color};">
 {escape(trade_status)}
 </div>
-
 </div>
-
 <div class="fx-divider"></div>
-
 <div class="fx-row">
 <span class="fx-row-label">Trade opened</span>
 <span class="fx-row-value">
 {escape(format_timestamp(trade_timestamp))}
 </span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Entry after spread</span>
 <span class="fx-row-value">{entry_price:.5f}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Settlement price</span>
 <span class="fx-row-value">{settle_price:.5f}</span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Profit / Loss</span>
 <span class="fx-row-value" style="color:{trade_color};">
 {format_signed_money(trade_pnl)}
 </span>
 </div>
-
 <div class="fx-row">
 <span class="fx-row-label">Verification</span>
 <span class="fx-row-value" style="
@@ -1944,61 +1571,41 @@ LATEST SETTLED PAPER TRADE
 {escape(verification_status)}
 </span>
 </div>
-
 </div>
 """,
             unsafe_allow_html=True
         )
 
-        trade_explanation = (
-            build_trade_explanation(latest_trade)
+        trade_explanation = build_trade_explanation(
+            latest_trade
         )
 
         st.markdown(
-            f"""
-<div class="fx-dynamic-note" style="
-    border-left-color:{trade_color};
-">
-
-<b>What happened to the trade?</b><br>
-
-{escape(trade_explanation)}
-
-</div>
-""",
+            f'<div class="fx-dynamic-note" '
+            f'style="border-left-color:{trade_color};">'
+            f'<b>What happened to the trade?</b>'
+            f'{escape(trade_explanation)}'
+            f'</div>',
             unsafe_allow_html=True
         )
-
     else:
-
-        st.info(
-            "No settled paper trades available."
-        )
+        st.info("No settled paper trades available.")
 
 
 # ============================================================
-# WHY RESULTS CAN DIFFER
+# COMPACT COMPARISON EXPLANATION
 # ============================================================
 
-comparison_explanation = (
-    build_comparison_explanation(
-        latest_audit,
-        latest_trade
-    )
+comparison_explanation = build_comparison_explanation(
+    latest_audit,
+    latest_trade
 )
 
 st.markdown(
-    f"""
-<div class="fx-comparison-note">
-
-<b>Why can forecast accuracy and trading results differ?</b>
-
-<br><br>
-
-{escape(comparison_explanation)}
-
-</div>
-""",
+    f'<div class="fx-comparison-note">'
+    f'<b>Why can forecast accuracy and trading results differ?</b>'
+    f'{escape(comparison_explanation)}'
+    f'</div>',
     unsafe_allow_html=True
 )
 
@@ -2013,48 +1620,25 @@ st.markdown(
 )
 
 if latest_trade is not None:
-
     if verification_status == "VERIFIED":
-
-        st.success(
-            "Latest settled trade: VERIFIED"
-        )
-
+        st.success("Latest settled trade: VERIFIED")
     elif verification_status == "DISCREPANCY":
-
-        st.error(
-            "Latest settled trade: DISCREPANCY"
-        )
-
+        st.error("Latest settled trade: DISCREPANCY")
     else:
+        st.warning("Latest settled trade: PENDING verification")
 
-        st.warning(
-            "Latest settled trade: PENDING verification"
-        )
-
-    with st.expander(
-        "View settlement evidence",
-        expanded=False
-    ):
-
+    with st.expander("View settlement evidence", expanded=False):
         trade_time = safe_text(
             latest_trade.get("timestamp")
         )
-
         settlement_due = safe_text(
             latest_trade.get("settlement_due")
         )
-
         observation_time = safe_text(
-            latest_trade.get(
-                "settlement_price_timestamp"
-            )
+            latest_trade.get("settlement_price_timestamp")
         )
-
         settlement_delay = safe_float(
-            latest_trade.get(
-                "settlement_delay_minutes"
-            ),
+            latest_trade.get("settlement_delay_minutes"),
             None
         )
 
@@ -2062,17 +1646,14 @@ if latest_trade is not None:
             "**Trade opened:**",
             format_timestamp(trade_time)
         )
-
         st.write(
             "**Settlement deadline:**",
             format_timestamp(settlement_due)
         )
-
         st.write(
             "**Historical observation:**",
             format_timestamp(observation_time)
         )
-
         st.write(
             "**Observation delay:**",
             (
@@ -2081,43 +1662,32 @@ if latest_trade is not None:
                 else "N/A"
             )
         )
-
         st.write(
             "**Recorded result:**",
-            normalize_status(
-                latest_trade.get("status")
-            )
+            normalize_status(latest_trade.get("status"))
         )
 
         if verification_row is not None:
-
             st.write(
                 "**Verification note:**",
                 safe_text(
-                    verification_row.get(
-                        "verification_note"
-                    )
+                    verification_row.get("verification_note")
                 )
             )
-
             st.write(
                 "**Independent price:**",
                 safe_text(
-                    verification_row.get(
-                        "verified_price"
-                    )
+                    verification_row.get("verified_price")
                 )
             )
 
         st.caption(
-            "VERIFIED requires independent historical "
-            "price, timing, spread, result and payout checks. "
+            "VERIFIED requires independent historical price, "
+            "timing, spread, result and payout checks. "
             "PENDING means evidence is incomplete. "
-            "DISCREPANCY means the evidence conflicts."
+            "DISCREPANCY means evidence conflicts."
         )
-
 else:
-
     st.info(
         "Verification details will appear after a trade settles."
     )
@@ -2132,39 +1702,23 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-chart_left, chart_right = st.columns(
-    2,
-    gap="medium"
-)
-
+chart_left, chart_right = st.columns(2, gap="medium")
 
 with chart_left:
-
     st.markdown("#### Equity Curve")
 
     equity_values = [START_BALANCE]
 
     if not trades.empty:
-
         for _, row in trades.iterrows():
-
-            status = normalize_status(
-                row.get("status")
-            )
+            status = normalize_status(row.get("status"))
 
             if status in [
-                "WIN",
-                "LOSS",
-                "CLOSED",
-                "SETTLED",
-                "RESET"
+                "WIN", "LOSS", "CLOSED", "SETTLED", "RESET"
             ]:
-
                 equity_values.append(
                     equity_values[-1]
-                    + safe_float(
-                        row.get("pnl")
-                    )
+                    + safe_float(row.get("pnl"))
                 )
 
     equity_df = pd.DataFrame({
@@ -2173,7 +1727,6 @@ with chart_left:
     })
 
     if alt is not None:
-
         chart = (
             alt.Chart(equity_df)
             .mark_line(
@@ -2195,47 +1748,25 @@ with chart_left:
             .properties(height=250)
         )
 
-        st.altair_chart(
-            chart,
-            use_container_width=True
-        )
-
+        st.altair_chart(chart, use_container_width=True)
     else:
-
-        st.line_chart(
-            equity_df.set_index("Trade")
-        )
-
+        st.line_chart(equity_df.set_index("Trade"))
 
 with chart_right:
-
     st.markdown("#### Live EUR/USD")
-
-    chart_data = get_live_chart(
-        live_prices
-    )
+    chart_data = get_live_chart(live_prices)
 
     if not chart_data.empty:
-
         plot = chart_data.reset_index()
-
         plot = plot.rename(
-            columns={
-                plot.columns[0]: "timestamp"
-            }
+            columns={plot.columns[0]: "timestamp"}
         )
-
         plot["Close"] = pd.to_numeric(
-            plot["Close"],
-            errors="coerce"
+            plot["Close"], errors="coerce"
         )
-
-        plot = plot.dropna(
-            subset=["Close"]
-        )
+        plot = plot.dropna(subset=["Close"])
 
         if alt is not None and not plot.empty:
-
             chart = (
                 alt.Chart(plot)
                 .mark_line(
@@ -2255,20 +1786,12 @@ with chart_right:
                 )
                 .properties(height=250)
             )
-
-            st.altair_chart(
-                chart,
-                use_container_width=True
-            )
-
+            st.altair_chart(chart, use_container_width=True)
         else:
-
             st.line_chart(
                 plot.set_index("timestamp")["Close"]
             )
-
     else:
-
         st.info(
             "Waiting for live EUR/USD price observations."
         )
@@ -2278,92 +1801,62 @@ with chart_right:
 # ADDITIONAL ANALYTICS
 # ============================================================
 
-with st.expander(
-    "Additional Analytics",
-    expanded=False
-):
-
+with st.expander("Additional Analytics", expanded=False):
     extra_left, extra_right = st.columns(2)
 
     with extra_left:
-
-        st.markdown(
-            "#### Trade Confidence Distribution"
-        )
+        st.markdown("#### Trade Confidence Distribution")
 
         if (
             not trades.empty
             and "prob" in trades.columns
         ):
-
             probabilities = []
 
             for _, row in trades.iterrows():
-
                 if normalize_status(
                     row.get("status")
                 ) == "RESET":
                     continue
 
                 probabilities.append(
-                    normalize_probability(
-                        row.get("prob")
-                    )
+                    normalize_probability(row.get("prob"))
                 )
 
             if probabilities:
-
                 probability_df = pd.DataFrame({
                     "Probability": probabilities
                 })
-
                 counts = (
                     probability_df["Probability"]
                     .value_counts()
                     .sort_index()
                 )
-
                 st.bar_chart(counts)
-
             else:
-
-                st.info(
-                    "No trade confidence records."
-                )
-
+                st.info("No trade confidence records.")
         else:
-
-            st.info(
-                "No trade confidence records."
-            )
+            st.info("No trade confidence records.")
 
     with extra_right:
-
-        st.markdown(
-            "#### Signal History"
-        )
+        st.markdown("#### Signal History")
 
         if (
             not sig_hist.empty
             and "prob_up" in sig_hist.columns
         ):
-
             history = sig_hist.tail(30).copy()
 
             history["prob_up"] = (
                 history["prob_up"]
                 .apply(normalize_probability)
             )
-
             history = history.reset_index(drop=True)
-
             history["Signal"] = range(
-                1,
-                len(history) + 1
+                1, len(history) + 1
             )
 
             if alt is not None:
-
                 signal_chart = (
                     alt.Chart(history)
                     .mark_line(
@@ -2384,23 +1877,16 @@ with st.expander(
                     )
                     .properties(height=230)
                 )
-
                 st.altair_chart(
                     signal_chart,
                     use_container_width=True
                 )
-
             else:
-
                 st.line_chart(
                     history.set_index("Signal")["prob_up"]
                 )
-
         else:
-
-            st.info(
-                "No signal history available."
-            )
+            st.info("No signal history available.")
 
 
 # ============================================================
@@ -2411,13 +1897,11 @@ with st.expander(
     "Daily Profit / Loss History",
     expanded=False
 ):
-
     if (
         not trades.empty
         and "timestamp" in trades.columns
         and "pnl" in trades.columns
     ):
-
         daily = trades.copy()
 
         daily["date"] = pd.to_datetime(
@@ -2442,9 +1926,7 @@ with st.expander(
             use_container_width=True,
             hide_index=True
         )
-
     else:
-
         st.info(
             "No daily profit/loss history available."
         )
@@ -2460,38 +1942,21 @@ st.markdown(
 )
 
 if not trades.empty:
-
     recent = trades.tail(10).iloc[::-1].copy()
 
     table_rows = []
     mobile_cards = []
 
     for _, row in recent.iterrows():
-
-        direction = normalize_status(
-            row.get("signal")
-        )
-
-        status = normalize_status(
-            row.get("status")
-        )
-
-        pnl = safe_float(
-            row.get("pnl")
-        )
-
-        probability = normalize_probability(
-            row.get("prob")
-        )
-
-        stake = safe_float(
-            row.get("stake")
-        )
+        direction = normalize_status(row.get("signal"))
+        status = normalize_status(row.get("status"))
+        pnl = safe_float(row.get("pnl"))
+        probability = normalize_probability(row.get("prob"))
+        stake = safe_float(row.get("stake"))
 
         timestamp_full = format_timestamp(
             row.get("timestamp")
         )
-
         timestamp_short = format_timestamp(
             row.get("timestamp"),
             mobile=True
@@ -2519,48 +1984,34 @@ if not trades.empty:
         mobile_cards.append(
             f"""
 <div class="fx-trade-card">
-
 <div class="fx-trade-head">
-
 <div>
-
 <div class="fx-trade-direction">
 {escape(direction)}
 <span class="fx-trade-result" style="color:{colour};">
 {escape(status)}
 </span>
 </div>
-
 <div class="fx-trade-date">
 {escape(timestamp_short)} UTC
 </div>
-
 </div>
-
 <div class="fx-trade-pnl" style="color:{colour};">
 {format_signed_money(pnl)}
 </div>
-
 </div>
-
 <div class="fx-trade-meta">
-
 <span>Confidence: {probability:.1f}%</span>
 <span>Stake: ${stake:.2f}</span>
-
 </div>
-
 </div>
 """
         )
 
     history_html = f"""
 <div class="fx-history">
-
 <div class="fx-history-desktop">
-
 <table class="fx-history-table">
-
 <colgroup>
 <col style="width:28%;">
 <col style="width:12%;">
@@ -2569,7 +2020,6 @@ if not trades.empty:
 <col style="width:17%;">
 <col style="width:17%;">
 </colgroup>
-
 <thead>
 <tr>
 <th>Opened (UTC)</th>
@@ -2580,19 +2030,14 @@ if not trades.empty:
 <th>Status</th>
 </tr>
 </thead>
-
 <tbody>
 {''.join(table_rows)}
 </tbody>
-
 </table>
-
 </div>
-
 <div class="fx-mobile-trades">
 {''.join(mobile_cards)}
 </div>
-
 </div>
 """
 
@@ -2605,7 +2050,6 @@ if not trades.empty:
         "Full Technical Trade History",
         expanded=False
     ):
-
         st.dataframe(
             trades,
             use_container_width=True,
@@ -2616,7 +2060,6 @@ if not trades.empty:
         "Individual Trade Details",
         expanded=False
     ):
-
         options = list(range(len(trades)))
 
         selected = st.selectbox(
@@ -2642,12 +2085,8 @@ if not trades.empty:
             use_container_width=True,
             hide_index=True
         )
-
 else:
-
-    st.info(
-        "No paper trades recorded yet."
-    )
+    st.info("No paper trades recorded yet.")
 
 
 # ============================================================
