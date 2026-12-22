@@ -1,6 +1,14 @@
 # ============================================================
-# CANIC FXBOT
-# RESPONSIVE DASHBOARD - DARK MODE & MOBILE FIX
+# CANIC FXBOT - RESPONSIVE DASHBOARD
+# FINAL UI REVISION
+# ============================================================
+#
+# Desktop browser
+# Mobile browser
+# Mobile Streamlit app view
+#
+# Dashboard only - no trading operations.
+#
 # ============================================================
 
 import os
@@ -33,17 +41,11 @@ os.makedirs("results", exist_ok=True)
 
 
 # ============================================================
-# DARK MODE - SINGLE SOURCE OF TRUTH
+# DARK MODE
 # ============================================================
-
-# The widget owns this key.
-# Do not assign the result of st.toggle back to the same key.
 
 if "fx_dark_mode" not in st.session_state:
     st.session_state.fx_dark_mode = False
-
-
-# Render toggle BEFORE calculating theme colours.
 
 header_left, header_right = st.columns([4, 1])
 
@@ -57,7 +59,7 @@ is_dark = st.session_state.fx_dark_mode
 
 
 # ============================================================
-# THEME COLOURS
+# COLOURS
 # ============================================================
 
 BG = "#0b1220" if is_dark else "#f3f6fb"
@@ -66,32 +68,43 @@ TEXT = "#f1f5f9" if is_dark else "#172033"
 MUTED = "#a7b4c8" if is_dark else "#64748b"
 BORDER = "#334155" if is_dark else "#e2e8f0"
 
-BLUE = "#3b82f6"
 GREEN = "#16a34a"
 RED = "#dc2626"
-AMBER = "#d97706"
+BLUE = "#3b82f6"
 PURPLE = "#8b5cf6"
+TEAL = "#0d9488"
+AMBER = "#d97706"
+
+STAT_BG = {
+    "green": "#12392e" if is_dark else "#ecfdf5",
+    "blue": "#172f55" if is_dark else "#eff6ff",
+    "purple": "#302052" if is_dark else "#f5f3ff",
+    "teal": "#123c3d" if is_dark else "#f0fdfa",
+    "red": "#451e28" if is_dark else "#fef2f2",
+    "amber": "#46331c" if is_dark else "#fffbeb",
+}
+
+STAT_COLORS = {
+    "green": GREEN,
+    "blue": BLUE,
+    "purple": PURPLE,
+    "teal": TEAL,
+    "red": RED,
+    "amber": AMBER,
+}
 
 
 # ============================================================
-# RESPONSIVE CSS
+# CSS
 # ============================================================
 
 st.markdown(
     f"""
 <style>
 
-.stApp {{
-    background-color: {BG};
-    color: {TEXT};
-}}
-
-html, body {{
-    background-color: {BG};
-    color: {TEXT};
-}}
-
-[data-testid="stAppViewContainer"] {{
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {{
     background-color: {BG};
     color: {TEXT};
 }}
@@ -100,18 +113,10 @@ html, body {{
     background: transparent;
 }}
 
-[data-testid="stMain"] {{
-    background-color: {BG};
-}}
-
 .block-container {{
     max-width: 1450px;
     padding-top: 0.8rem;
-    padding-bottom: 2rem;
-}}
-
-h1, h2, h3, h4, p, label {{
-    color: {TEXT};
+    padding-bottom: 3rem;
 }}
 
 [data-testid="stMarkdownContainer"] {{
@@ -119,10 +124,10 @@ h1, h2, h3, h4, p, label {{
 }}
 
 [data-testid="stMetric"] {{
-    background-color: {CARD};
+    background: {CARD};
     border: 1px solid {BORDER};
     border-radius: 14px;
-    padding: 14px 16px;
+    padding: 14px;
     min-width: 0;
 }}
 
@@ -134,17 +139,14 @@ h1, h2, h3, h4, p, label {{
     color: {TEXT};
 }}
 
-[data-testid="stMetricDelta"] {{
-    color: {TEXT};
-}}
-
 [data-testid="stExpander"] {{
-    background-color: {CARD};
+    background: {CARD};
     border: 1px solid {BORDER};
     border-radius: 12px;
 }}
 
-[data-testid="stVerticalBlock"] {{
+[data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"] {{
     min-width: 0;
 }}
 
@@ -152,15 +154,9 @@ h1, h2, h3, h4, p, label {{
     gap: 0.8rem;
 }}
 
-[data-testid="stDataFrame"] {{
-    border-radius: 12px;
-    overflow: hidden;
-}}
-
 .fx-title {{
-    font-size: 27px;
+    font-size: 28px;
     font-weight: 850;
-    letter-spacing: -0.7px;
     color: {TEXT};
 }}
 
@@ -171,19 +167,20 @@ h1, h2, h3, h4, p, label {{
 }}
 
 .fx-section {{
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 800;
     color: {TEXT};
     margin: 22px 0 12px;
 }}
 
 .fx-card {{
-    background-color: {CARD};
+    background: {CARD};
+    color: {TEXT};
     border: 1px solid {BORDER};
     border-radius: 16px;
-    padding: 16px;
+    padding: 17px;
     margin-bottom: 12px;
-    color: {TEXT};
+    min-width: 0;
     overflow-wrap: anywhere;
 }}
 
@@ -191,21 +188,20 @@ h1, h2, h3, h4, p, label {{
     color: {MUTED};
     font-size: 11px;
     font-weight: 800;
+    letter-spacing: 0.7px;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
     margin-bottom: 10px;
 }}
 
 .fx-value {{
+    color: {TEXT};
     font-size: 28px;
     font-weight: 850;
-    line-height: 1.15;
-    color: {TEXT};
 }}
 
 .fx-small {{
-    font-size: 12px;
     color: {MUTED};
+    font-size: 12px;
     line-height: 1.5;
 }}
 
@@ -214,37 +210,53 @@ h1, h2, h3, h4, p, label {{
     margin: 12px 0;
 }}
 
+.fx-row {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 9px 0;
+}}
+
+.fx-row-label {{
+    color: {MUTED};
+    font-size: 12px;
+    flex: 1;
+}}
+
+.fx-row-value {{
+    color: {TEXT};
+    font-size: 13px;
+    font-weight: 750;
+    text-align: right;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}}
+
 .fx-signal {{
     background: linear-gradient(
         135deg,
         #f59e0b,
         #b45309
     );
-    border-radius: 16px;
-    padding: 18px;
     color: white;
+    border-radius: 16px;
+    padding: 19px;
     margin-bottom: 12px;
-}}
-
-.fx-signal-title {{
-    font-size: 11px;
-    font-weight: 800;
-    opacity: 0.9;
-    letter-spacing: 0.8px;
 }}
 
 .fx-signal-main {{
     font-size: 36px;
     font-weight: 900;
-    margin: 8px 0;
+    margin: 9px 0;
 }}
 
 .fx-signal-details {{
     display: flex;
     justify-content: space-between;
-    gap: 12px;
     flex-wrap: wrap;
-    margin-top: 14px;
+    gap: 12px;
+    margin-top: 15px;
 }}
 
 .fx-signal-number {{
@@ -260,117 +272,174 @@ h1, h2, h3, h4, p, label {{
     );
     color: white;
     border-radius: 16px;
-    padding: 18px;
+    padding: 19px;
     margin-bottom: 12px;
 }}
 
 .fx-balance-value {{
     font-size: 35px;
     font-weight: 900;
-    margin: 8px 0;
-}}
-
-.fx-status {{
-    display: inline-block;
-    border-radius: 999px;
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 800;
-    background: {'#243247' if is_dark else '#f1f5f9'};
-}}
-
-.fx-row {{
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    align-items: center;
-    margin: 8px 0;
-}}
-
-.fx-row-label {{
-    color: {MUTED};
-    font-size: 12px;
-}}
-
-.fx-row-value {{
-    color: {TEXT};
-    font-size: 13px;
-    font-weight: 700;
-    text-align: right;
+    margin: 9px 0;
 }}
 
 .fx-note {{
     background: {'#172338' if is_dark else '#eaf2ff'};
     color: {TEXT};
     border-left: 3px solid {BLUE};
-    padding: 10px 12px;
-    border-radius: 8px;
+    padding: 11px 13px;
+    border-radius: 9px;
     font-size: 12px;
-    line-height: 1.5;
-    margin: 8px 0 12px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}}
+
+.fx-stat {{
+    background: {CARD};
+    border: 1px solid {BORDER};
+    border-radius: 14px;
+    padding: 16px;
+    min-width: 0;
+    height: 100%;
+}}
+
+.fx-stat-label {{
+    color: {MUTED};
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}}
+
+.fx-stat-value {{
+    font-size: 29px;
+    font-weight: 900;
+    margin: 9px 0;
+}}
+
+.fx-stat-detail {{
+    font-size: 11px;
+    color: {MUTED};
+}}
+
+.fx-status {{
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: {'#243247' if is_dark else '#f1f5f9'};
+}}
+
+.fx-history {{
+    width: 100%;
+    min-width: 0;
+}}
+
+.fx-history-table {{
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: {CARD};
+    border-radius: 12px;
+    overflow: hidden;
+    color: {TEXT};
+}}
+
+.fx-history-table th {{
+    background: {'#243247' if is_dark else '#e8eef6'};
+    color: {MUTED};
+    padding: 11px;
+    font-size: 11px;
+    text-align: left;
+    font-weight: 800;
+}}
+
+.fx-history-table td {{
+    padding: 11px;
+    border-bottom: 1px solid {BORDER};
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}}
+
+.fx-history-table tr:last-child td {{
+    border-bottom: none;
+}}
+
+.fx-mobile-trades {{
+    display: none;
 }}
 
 .fx-trade-card {{
     background: {CARD};
     border: 1px solid {BORDER};
     border-radius: 12px;
-    padding: 13px 15px;
+    padding: 12px;
     margin-bottom: 9px;
-    color: {TEXT};
+    min-width: 0;
 }}
 
 .fx-trade-head {{
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
 }}
 
 .fx-trade-direction {{
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 850;
+    color: {TEXT};
+}}
+
+.fx-trade-result {{
+    font-size: 12px;
+    font-weight: 800;
 }}
 
 .fx-trade-pnl {{
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 850;
+    text-align: right;
+    white-space: nowrap;
 }}
 
 .fx-trade-meta {{
     display: flex;
-    gap: 8px 16px;
     flex-wrap: wrap;
-    font-size: 12px;
+    gap: 5px 12px;
+    margin-top: 9px;
     color: {MUTED};
-    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.5;
 }}
 
-.fx-desktop-history {{
+.fx-trade-date {{
+    color: {MUTED};
+    font-size: 11px;
+    margin-top: 6px;
+}}
+
+.fx-history-desktop {{
     display: block;
-}}
-
-.fx-mobile-history {{
-    display: none;
 }}
 
 @media (max-width: 900px) {{
 
     .block-container {{
-        padding-left: 0.9rem;
-        padding-right: 0.9rem;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }}
+
+    .fx-history-desktop {{
+        display: none;
+    }}
+
+    .fx-mobile-trades {{
+        display: block;
     }}
 
     .fx-title {{
         font-size: 23px;
-    }}
-
-    .fx-desktop-history {{
-        display: none;
-    }}
-
-    .fx-mobile-history {{
-        display: block;
     }}
 
 }}
@@ -378,17 +447,13 @@ h1, h2, h3, h4, p, label {{
 @media (max-width: 600px) {{
 
     .block-container {{
-        padding-left: 0.65rem;
-        padding-right: 0.65rem;
+        padding-left: 0.55rem;
+        padding-right: 0.55rem;
         padding-top: 0.5rem;
     }}
 
     .fx-title {{
         font-size: 21px;
-    }}
-
-    .fx-subtitle {{
-        font-size: 11px;
     }}
 
     .fx-section {{
@@ -398,10 +463,10 @@ h1, h2, h3, h4, p, label {{
 
     .fx-card {{
         padding: 13px;
-        border-radius: 12px;
     }}
 
-    .fx-signal {{
+    .fx-signal,
+    .fx-balance {{
         padding: 15px;
     }}
 
@@ -414,23 +479,47 @@ h1, h2, h3, h4, p, label {{
     }}
 
     .fx-balance-value {{
-        font-size: 28px;
+        font-size: 29px;
     }}
 
-    .fx-value {{
-        font-size: 23px;
+    .fx-stat {{
+        padding: 12px;
     }}
 
-    [data-testid="stMetric"] {{
-        padding: 10px;
+    .fx-stat-value {{
+        font-size: 24px;
     }}
 
-    [data-testid="stMetricValue"] {{
-        font-size: 22px;
+    .fx-trade-card {{
+        padding: 11px;
     }}
 
-    [data-testid="stHorizontalBlock"] {{
-        gap: 0.5rem;
+    .fx-trade-meta {{
+        font-size: 11px;
+    }}
+
+    .fx-row {{
+        gap: 8px;
+    }}
+
+    .fx-row-value {{
+        font-size: 12px;
+    }}
+
+}}
+
+@media (max-width: 380px) {{
+
+    .fx-trade-head {{
+        flex-wrap: wrap;
+    }}
+
+    .fx-trade-pnl {{
+        font-size: 15px;
+    }}
+
+    .fx-signal-main {{
+        font-size: 27px;
     }}
 
 }}
@@ -556,12 +645,15 @@ def parse_timestamp(value):
         return None
 
 
-def format_timestamp(value):
+def format_timestamp(value, mobile=False):
 
     timestamp = parse_timestamp(value)
 
     if timestamp is None:
         return "N/A"
+
+    if mobile:
+        return timestamp.strftime("%d %b, %H:%M")
 
     return timestamp.strftime(
         "%d %b %Y, %H:%M UTC"
@@ -577,19 +669,23 @@ def status_color(status):
     status = normalize_status(status)
 
     if status in ["WIN", "VERIFIED", "CORRECT"]:
-        return "#16a34a"
+        return GREEN
 
     if status in ["LOSS", "WRONG", "DISCREPANCY"]:
-        return "#dc2626"
+        return RED
 
     if status in ["OPEN", "PENDING"]:
-        return "#d97706"
+        return AMBER
 
-    return "#64748b"
+    return MUTED
 
 
 def format_signed_money(value):
     return f"${safe_float(value):+,.2f}"
+
+
+def escape(value):
+    return html.escape(str(value), quote=True)
 
 
 def get_live_chart(live_prices_df):
@@ -645,10 +741,7 @@ def get_live_chart(live_prices_df):
 
                 latest_time = data["timestamp"].max()
 
-                cutoff = (
-                    latest_time
-                    - pd.Timedelta(hours=24)
-                )
+                cutoff = latest_time - pd.Timedelta(hours=24)
 
                 data = data[
                     data["timestamp"] >= cutoff
@@ -1019,7 +1112,7 @@ if latest_trade is not None and not verification.empty:
 
 
 # ============================================================
-# SECTION 1 - TRADING OVERVIEW
+# TRADING OVERVIEW
 # ============================================================
 
 st.markdown(
@@ -1045,45 +1138,33 @@ with overview_left:
         f"""
 <div class="fx-signal">
 
-<div class="fx-signal-title">
+<div style="font-size:11px;font-weight:800;">
 LATEST MODEL SIGNAL
 </div>
 
 <div class="fx-signal-main">
-{signal_symbol} {signal}
+{signal_symbol} {escape(signal)}
 </div>
 
-<div class="fx-small" style="color:white;">
-{signal_date}
+<div style="font-size:12px;">
+{escape(signal_date)}
 </div>
 
 <div class="fx-signal-details">
 
 <div>
-<div class="fx-signal-title">
-PROBABILITY UP
-</div>
-<div class="fx-signal-number">
-{prob:.1f}%
-</div>
+<div style="font-size:11px;">PROBABILITY UP</div>
+<div class="fx-signal-number">{prob:.1f}%</div>
 </div>
 
 <div>
-<div class="fx-signal-title">
-ADX
-</div>
-<div class="fx-signal-number">
-{adx:.1f}
-</div>
+<div style="font-size:11px;">ADX</div>
+<div class="fx-signal-number">{adx:.1f}</div>
 </div>
 
 <div>
-<div class="fx-signal-title">
-REFERENCE PRICE
-</div>
-<div class="fx-signal-number">
-{price:.4f}
-</div>
+<div style="font-size:11px;">REFERENCE PRICE</div>
+<div class="fx-signal-number">{price:.4f}</div>
 </div>
 
 </div>
@@ -1100,7 +1181,7 @@ with overview_middle:
         f"""
 <div class="fx-balance">
 
-<div class="fx-signal-title">
+<div style="font-size:11px;font-weight:800;">
 PAPER ACCOUNT BALANCE
 </div>
 
@@ -1108,7 +1189,7 @@ PAPER ACCOUNT BALANCE
 ${balance:,.2f}
 </div>
 
-<div class="fx-small" style="color:#cbd5e1;">
+<div style="font-size:12px;color:#cbd5e1;">
 Starting balance: $100.00
 </div>
 
@@ -1121,7 +1202,7 @@ Starting balance: $100.00
 Trading PnL: {format_signed_money(total_pnl)}
 </div>
 
-<div class="fx-small" style="color:#cbd5e1;">
+<div style="font-size:12px;color:#cbd5e1;">
 Reset adjustments: {format_signed_money(reset_adjustments)}
 </div>
 
@@ -1152,13 +1233,10 @@ with overview_right:
         if current_live_price is not None:
 
             if direction == "BUY":
-
                 pips = (
                     current_live_price - entry_real
                 ) * 10000
-
             else:
-
                 pips = (
                     entry_real - current_live_price
                 ) * 10000
@@ -1174,7 +1252,7 @@ OPEN PAPER POSITION
 </div>
 
 <div class="fx-value">
-{direction}
+{escape(direction)}
 </div>
 
 <div class="fx-divider"></div>
@@ -1215,19 +1293,11 @@ Final WIN/LOSS is determined at settlement.
         st.markdown(
             """
 <div class="fx-card">
-
-<div class="fx-card-title">
-OPEN PAPER POSITION
-</div>
-
-<div class="fx-value">
-NONE
-</div>
-
+<div class="fx-card-title">OPEN PAPER POSITION</div>
+<div class="fx-value">NONE</div>
 <div class="fx-small" style="margin-top:12px;">
 No active paper-trading position.
 </div>
-
 </div>
 """,
             unsafe_allow_html=True
@@ -1235,7 +1305,7 @@ No active paper-trading position.
 
 
 # ============================================================
-# SECTION 2 - PERFORMANCE
+# PERFORMANCE STATISTICS
 # ============================================================
 
 st.markdown(
@@ -1243,39 +1313,61 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
+def stat_card(title, value, detail, colour):
+
+    accent = STAT_COLORS[colour]
+    background = STAT_BG[colour]
+
+    st.markdown(
+        f"""
+<div class="fx-stat" style="
+    background:{background};
+    border-left:5px solid {accent};
+">
+
+<div class="fx-stat-label">
+{escape(title)}
+</div>
+
+<div class="fx-stat-value" style="color:{accent};">
+{escape(value)}
+</div>
+
+<div class="fx-stat-detail">
+{escape(detail)}
+</div>
+
+</div>
+""",
+        unsafe_allow_html=True
+    )
+
+
 p1, p2, p3 = st.columns(3)
 
 with p1:
-
-    st.metric(
+    stat_card(
         "Paper Trade Win Rate",
-        f"{win_rate:.1f}%"
-    )
-
-    st.caption(
-        f"{wins} wins / {losses} losses • {closed} closed"
+        f"{win_rate:.1f}%",
+        f"{wins} wins / {losses} losses • {closed} closed",
+        "green"
     )
 
 with p2:
-
-    st.metric(
+    stat_card(
         "Daily Forecast Accuracy",
-        f"{pred_accuracy:.1f}%"
-    )
-
-    st.caption(
-        f"{pred_correct}/{pred_total} correct daily forecasts"
+        f"{pred_accuracy:.1f}%",
+        f"{pred_correct}/{pred_total} correct forecasts",
+        "blue"
     )
 
 with p3:
-
-    st.metric(
+    stat_card(
         "Confident Forecast Accuracy",
-        f"{conf_accuracy:.1f}%"
-    )
-
-    st.caption(
-        f"{conf_correct}/{conf_total} confident forecasts"
+        f"{conf_accuracy:.1f}%",
+        f"{conf_correct}/{conf_total} confident forecasts",
+        "purple"
     )
 
 
@@ -1283,38 +1375,38 @@ p4, p5, p6 = st.columns(3)
 
 with p4:
 
-    profit_factor_text = (
+    pf_text = (
         "∞"
         if math.isinf(profit_factor)
         else f"{profit_factor:.2f}"
     )
 
-    st.metric(
+    stat_card(
         "Trading Profit Factor",
-        profit_factor_text
+        pf_text,
+        "Gross profits / gross losses",
+        "teal"
     )
 
 with p5:
-
-    st.metric(
+    stat_card(
         "Maximum Trading Drawdown",
-        f"-${max_drawdown:.2f}"
+        f"-${max_drawdown:.2f}",
+        "Trading PnL only",
+        "red"
     )
 
 with p6:
-
-    st.metric(
+    stat_card(
         "Current Trading Streak",
-        f"{streak} {streak_type}"
-    )
-
-    st.caption(
-        f"Best: {longest_win} wins / {longest_loss} losses"
+        f"{streak} {streak_type}",
+        f"Best W{longest_win} / L{longest_loss}",
+        "amber"
     )
 
 
 # ============================================================
-# SECTION 3 - FORECAST VS TRADE
+# FORECAST VS TRADE RESULTS
 # ============================================================
 
 st.markdown(
@@ -1390,12 +1482,10 @@ DAILY FORECAST EVALUATION
 <div class="fx-row">
 
 <div class="fx-value">
-{predicted}
+{escape(predicted)}
 </div>
 
-<div class="fx-status" style="
-    color:{audit_color};
-">
+<div class="fx-status" style="color:{audit_color};">
 {audit_result}
 </div>
 
@@ -1405,7 +1495,7 @@ DAILY FORECAST EVALUATION
 
 <div class="fx-row">
 <span class="fx-row-label">Actual daily direction</span>
-<span class="fx-row-value">{actual}</span>
+<span class="fx-row-value">{escape(actual)}</span>
 </div>
 
 <div class="fx-row">
@@ -1420,12 +1510,12 @@ DAILY FORECAST EVALUATION
 
 <div class="fx-row">
 <span class="fx-row-label">Reference candle</span>
-<span class="fx-row-value">{prediction_date}</span>
+<span class="fx-row-value">{escape(prediction_date)}</span>
 </div>
 
 <div class="fx-row">
 <span class="fx-row-label">Outcome candle</span>
-<span class="fx-row-value">{outcome_date}</span>
+<span class="fx-row-value">{escape(outcome_date)}</span>
 </div>
 
 </div>
@@ -1494,13 +1584,11 @@ LATEST SETTLED PAPER TRADE
 <div class="fx-row">
 
 <div class="fx-value">
-{trade_signal}
+{escape(trade_signal)}
 </div>
 
-<div class="fx-status" style="
-    color:{trade_color};
-">
-{trade_status}
+<div class="fx-status" style="color:{trade_color};">
+{escape(trade_status)}
 </div>
 
 </div>
@@ -1510,7 +1598,7 @@ LATEST SETTLED PAPER TRADE
 <div class="fx-row">
 <span class="fx-row-label">Trade opened</span>
 <span class="fx-row-value">
-{format_timestamp(trade_timestamp)}
+{escape(format_timestamp(trade_timestamp))}
 </span>
 </div>
 
@@ -1536,7 +1624,7 @@ LATEST SETTLED PAPER TRADE
 <span class="fx-row-value" style="
     color:{status_color(verification_status)};
 ">
-{verification_status}
+{escape(verification_status)}
 </span>
 </div>
 
@@ -1565,7 +1653,7 @@ This is separate from daily forecast accuracy.
 
 
 # ============================================================
-# SECTION 4 - VERIFICATION
+# INDEPENDENT VERIFICATION
 # ============================================================
 
 st.markdown(
@@ -1685,7 +1773,7 @@ else:
 
 
 # ============================================================
-# SECTION 5 - ANALYTICS
+# ANALYTICS
 # ============================================================
 
 st.markdown(
@@ -1965,7 +2053,7 @@ with st.expander(
 
 
 # ============================================================
-# DAILY PROFIT / LOSS HISTORY
+# DAILY PNL
 # ============================================================
 
 with st.expander(
@@ -2012,7 +2100,7 @@ with st.expander(
 
 
 # ============================================================
-# SECTION 6 - RESPONSIVE TRADE HISTORY
+# RESPONSIVE TRADE HISTORY
 # ============================================================
 
 st.markdown(
@@ -2025,55 +2113,11 @@ if not trades.empty:
     recent = trades.tail(10).iloc[::-1].copy()
 
     # --------------------------------------------------------
-    # DESKTOP TABLE
+    # BUILD DESKTOP TABLE AND MOBILE CARDS
+    # AS ONE RESPONSIVE HTML COMPONENT
     # --------------------------------------------------------
 
-    summary_columns = [
-        "timestamp",
-        "signal",
-        "prob",
-        "stake",
-        "pnl",
-        "status"
-    ]
-
-    available_columns = [
-        column
-        for column in summary_columns
-        if column in recent.columns
-    ]
-
-    summary = recent[
-        available_columns
-    ].copy()
-
-    if "timestamp" in summary.columns:
-
-        summary["timestamp"] = (
-            summary["timestamp"]
-            .apply(format_timestamp)
-        )
-
-    st.markdown(
-        '<div class="fx-desktop-history">',
-        unsafe_allow_html=True
-    )
-
-    st.dataframe(
-        summary,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.markdown(
-        "</div>",
-        unsafe_allow_html=True
-    )
-
-    # --------------------------------------------------------
-    # MOBILE TRADE CARDS
-    # --------------------------------------------------------
-
+    table_rows = []
     mobile_cards = []
 
     for _, row in recent.iterrows():
@@ -2098,31 +2142,55 @@ if not trades.empty:
             row.get("stake")
         )
 
-        timestamp = format_timestamp(
+        timestamp_full = format_timestamp(
             row.get("timestamp")
+        )
+
+        timestamp_short = format_timestamp(
+            row.get("timestamp"),
+            mobile=True
         )
 
         colour = status_color(status)
 
-        # Escape text inserted into HTML.
-        direction_html = html.escape(direction)
-        status_html = html.escape(status)
-        timestamp_html = html.escape(timestamp)
+        # Desktop row
+        table_rows.append(
+            f"""
+<tr>
+<td>{escape(timestamp_full)}</td>
+<td>{escape(direction)}</td>
+<td>{probability:.1f}%</td>
+<td>${stake:.2f}</td>
+<td style="color:{colour};font-weight:800;">
+{format_signed_money(pnl)}
+</td>
+<td style="color:{colour};font-weight:800;">
+{escape(status)}
+</td>
+</tr>
+"""
+        )
 
+        # Mobile card
         mobile_cards.append(
             f"""
 <div class="fx-trade-card">
 
 <div class="fx-trade-head">
 
+<div>
+
 <div class="fx-trade-direction">
-{direction_html}
-<span style="
-    font-size:12px;
-    color:{colour};
-">
-{status_html}
+{escape(direction)}
+<span class="fx-trade-result" style="color:{colour};">
+{escape(status)}
 </span>
+</div>
+
+<div class="fx-trade-date">
+{escape(timestamp_short)} UTC
+</div>
+
 </div>
 
 <div class="fx-trade-pnl" style="color:{colour};">
@@ -2133,10 +2201,7 @@ if not trades.empty:
 
 <div class="fx-trade-meta">
 
-<span>{timestamp_html}</span>
-
 <span>Confidence: {probability:.1f}%</span>
-
 <span>Stake: ${stake:.2f}</span>
 
 </div>
@@ -2145,10 +2210,50 @@ if not trades.empty:
 """
         )
 
+    history_html = f"""
+<div class="fx-history">
+
+<div class="fx-history-desktop">
+
+<table class="fx-history-table">
+
+<colgroup>
+<col style="width:28%;">
+<col style="width:12%;">
+<col style="width:13%;">
+<col style="width:13%;">
+<col style="width:17%;">
+<col style="width:17%;">
+</colgroup>
+
+<thead>
+<tr>
+<th>Opened (UTC)</th>
+<th>Signal</th>
+<th>Confidence</th>
+<th>Stake</th>
+<th>PnL</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody>
+{''.join(table_rows)}
+</tbody>
+
+</table>
+
+</div>
+
+<div class="fx-mobile-trades">
+{''.join(mobile_cards)}
+</div>
+
+</div>
+"""
+
     st.markdown(
-        '<div class="fx-mobile-history">'
-        + "".join(mobile_cards)
-        + "</div>",
+        history_html,
         unsafe_allow_html=True
     )
 
@@ -2172,9 +2277,7 @@ if not trades.empty:
         expanded=False
     ):
 
-        options = list(
-            range(len(trades))
-        )
+        options = list(range(len(trades)))
 
         selected = st.selectbox(
             "Select trade",
