@@ -5,7 +5,7 @@ timestamp,verification_status,recorded_price,verified_price,settlement_due,obser
 2026-12-22T02:06:01+00:00,VERIFIED,1.07066,1.0706638097763062,2026-12-22T22:06:01+00:00,2026-12-22T22:15:00+00:00,3.8097763062072687e-06,"Historical price, timestamp, spread, result and payout independently verified",2026-12-22T22:15:34.053280+00:00
 2026-12-23T02:06:01+00:00,VERIFIED,1.06781,1.0678056478500366,2026-12-23T22:06:01+00:00,2026-12-23T22:15:00+00:00,4.352149963304797e-06,"Historical price, timestamp, spread, result and payout independently verified",2026-12-23T22:15:35.780885+00:00
 2026-12-24T02:06:01+00:00,VERIFIED,1.06998,1.0699764490127563,2026-12-24T22:06:01+00:00,2026-12-24T22:15:00+00:00,3.550987243583492e-06,"Historical price, timestamp, spread, result and payout independently verified",2026-12-24T22:15:38.921902+00:00
-2026-11-26T12:14:05+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-26T10:00:43.343483+00:00
-2026-11-27T22:59:41+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-26T10:00:43.343483+00:00
-2026-11-30T23:15:50+00:00,PENDING,1.08625,,,,,Required trade fields missing or invalid,2026-12-26T10:00:43.343483+00:00
-2026-12-07T23:09:13+00:00,PENDING,1.0866,,,,,Required trade fields missing or invalid,2026-12-26T10:00:43.343483+00:00
+2026-11-26T12:14:05+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-26T10:15:32.529124+00:00
+2026-11-27T22:59:41+00:00,PENDING,1.09385,,,,,Required trade fields missing or invalid,2026-12-26T10:15:32.529124+00:00
+2026-11-30T23:15:50+00:00,PENDING,1.08625,,,,,Required trade fields missing or invalid,2026-12-26T10:15:32.529124+00:00
+2026-12-07T23:09:13+00:00,PENDING,1.0866,,,,,Required trade fields missing or invalid,2026-12-26T10:15:32.529124+00:00
